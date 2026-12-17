@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChefHat, Mail, MapPin, Phone } from "lucide-react";
+import { NewsletterForm } from "@/components/layout/NewsletterForm";
 
 const quickLinks = [
   { href: "/", label: "Home" },
@@ -72,19 +73,7 @@ export function Footer() {
         <div>
           <h3 className="font-semibold text-white">Stay Updated</h3>
           <p className="mt-4 text-sm text-brand-100/80">New packages and seasonal offers, occasionally. (UI only for now.)</p>
-          <form className="mt-4 flex gap-2" action="#" aria-label="Newsletter signup">
-            <label htmlFor="newsletter-email" className="sr-only">Email address</label>
-            <input
-              id="newsletter-email"
-              type="email"
-              required
-              placeholder="Your email"
-              className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white placeholder:text-brand-100/60 focus:outline-none focus:ring-2 focus:ring-accent-400"
-            />
-            <button type="submit" className="rounded-full bg-accent-500 px-4 py-2 text-sm font-semibold text-stone-950 transition-colors hover:bg-accent-400">
-              Subscribe
-            </button>
-          </form>
+          <NewsletterForm />
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-brand-100/60">
