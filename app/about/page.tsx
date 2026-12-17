@@ -1,3 +1,10 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "About Us — CaterPro",
+  description: "Learn how CaterPro connects customers with verified catering businesses.",
+};
+
 export default function AboutPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
