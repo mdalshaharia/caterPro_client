@@ -62,6 +62,23 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   }
 
   const nextStep = NEXT_STEP[booking.status];
+  const canPay =
+    variant === "customer" &&
+    booking.status === "completed" &&
+    (booking.paymentStatus === "pending" || booking.paymentStatus === "failed");
+
+  async function handlePay() {
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const data = await apiFetch<{ gatewayUrl: string }>(`/payments/initiate/${bookingId}`, { method: "POST" });
+      window.location.href = data.gatewayUrl;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start payment. Please try again.");
+      setPending(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -180,10 +197,23 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
           )}
         </div>
 
-        {booking.status === "completed" && booking.paymentStatus === "pending" && (
-          <p className="mt-4 text-sm text-stone-500">
-            This event is completed and awaiting payment. Online payment arrives in the next stage.
-          </p>
+        {canPay && (
+          <div className="mt-6">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={handlePay}
+              className={cn(buttonVariants.accent, "disabled:opacity-50")}
+            >
+              {pending ? "Redirecting to payment…" : `Pay ${formatBDT(booking.totalAmount)} Now`}
+            </button>
+            <p className="mt-2 text-sm text-stone-500">
+              Your event is completed. Pay the full amount securely — payment opens only after completion.
+            </p>
+          </div>
+        )}
+        {booking.status === "completed" && booking.paymentStatus === "paid" && (
+          <p className="mt-4 text-sm font-medium text-emerald-700">This booking has been paid in full.</p>
         )}
       </section>
 

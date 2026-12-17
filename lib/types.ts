@@ -82,6 +82,26 @@ export interface Booking {
   updatedAt: string | null;
 }
 
+export interface Payment {
+  id: string;
+  bookingId: string;
+  customerId: string;
+  managerId: string;
+  amount: number;
+  currency: string;
+  tranId: string;
+  gatewayTranId: string | null;
+  method: string | null;
+  status: PaymentStatus;
+  paidAt: string | null;
+  packageName?: string | null;
+  eventDate?: string | null;
+  customer?: BookingCustomer | null;
+  manager?: BookingCustomer | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 export interface PackageListResponse {
   packages: CateringPackage[];
   total: number;
