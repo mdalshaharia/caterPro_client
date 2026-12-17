@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Package, Tags, UserRound, UtensilsCrossed } from "lucide-react";
+import { CalendarCheck2, CalendarRange, ClipboardList, LayoutDashboard, LogOut, Package, Tags, UserRound, UtensilsCrossed } from "lucide-react";
 import { authClient, type SessionUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -19,12 +19,16 @@ function navFor(user: SessionUser) {
   ];
   if (user.role === "manager") {
     items.splice(1, 0, { href: `${base}/packages`, label: "My Packages", icon: Package, exact: false });
+    items.splice(2, 0, { href: `${base}/bookings`, label: "Booking Requests", icon: CalendarCheck2, exact: false });
+    items.splice(3, 0, { href: `${base}/events`, label: "Events", icon: CalendarRange, exact: false });
   }
   if (user.role === "admin") {
     items.splice(1, 0, { href: `${base}/categories`, label: "Categories", icon: Tags, exact: false });
+    items.splice(2, 0, { href: `${base}/bookings`, label: "Bookings", icon: ClipboardList, exact: false });
   }
   if (user.role === "customer") {
     items.splice(1, 0, { href: "/packages", label: "Browse Packages", icon: UtensilsCrossed, exact: false });
+    items.splice(2, 0, { href: `${base}/bookings`, label: "My Bookings", icon: CalendarCheck2, exact: false });
   }
   return items;
 }
