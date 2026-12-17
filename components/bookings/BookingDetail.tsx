@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, MapPin, Users, UtensilsCrossed } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import type { Booking } from "@/lib/types";
+import type { Booking, Review } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, formatBDT } from "@/lib/utils";
@@ -19,16 +19,43 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [review, setReview] = useState<Review | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [reviewPending, setReviewPending] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const data = await apiFetch<{ booking: Booking }>(`/bookings/${bookingId}`);
       setBooking(data.booking);
       setError(null);
+      if (variant === "customer") {
+        const reviewData = await apiFetch<{ review: Review | null }>(`/reviews/booking/${bookingId}`).catch(() => null);
+        if (reviewData) setReview(reviewData.review);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this booking.");
     }
-  }, [bookingId]);
+  }, [bookingId, variant]);
+
+  async function submitReview(e: React.FormEvent) {
+    e.preventDefault();
+    setReviewPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const data = await apiFetch<{ review: Review }>("/reviews", {
+        method: "POST",
+        body: JSON.stringify({ bookingId, rating, comment: comment.trim() || null }),
+      });
+      setReview(data.review);
+      setNotice("Thank you — your review has been published.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not submit your review.");
+    } finally {
+      setReviewPending(false);
+    }
+  }
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -235,6 +262,54 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
           </ul>
         )}
       </section>
+
+      {variant === "customer" && booking.status === "completed" && (
+        <section className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
+          <h2 className="font-bold text-brand-900">Your Review</h2>
+          {review ? (
+            <div className="mt-3">
+              <p className="text-amber-500" aria-label={`Rated ${review.rating} out of 5`}>
+                {"★".repeat(review.rating)}
+                <span className="text-stone-300">{"★".repeat(5 - review.rating)}</span>
+              </p>
+              {review.comment && <p className="mt-2 text-sm leading-relaxed text-stone-600">{review.comment}</p>}
+              <p className="mt-2 text-xs text-stone-400">Thanks for sharing your experience.</p>
+            </div>
+          ) : (
+            <form onSubmit={submitReview} className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="review-rating" className="mb-1 block text-sm font-medium text-stone-700">Rating</label>
+                <select
+                  id="review-rating"
+                  value={rating}
+                  onChange={(e) => setRating(Number(e.target.value))}
+                  className="w-40 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                >
+                  {[5, 4, 3, 2, 1].map((value) => (
+                    <option key={value} value={value}>{value} star{value === 1 ? "" : "s"}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="review-comment" className="mb-1 block text-sm font-medium text-stone-700">
+                  Comment <span className="font-normal text-stone-400">(optional)</span>
+                </label>
+                <textarea
+                  id="review-comment"
+                  rows={3}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                  placeholder="How was the food and service?"
+                />
+              </div>
+              <button type="submit" disabled={reviewPending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
+                {reviewPending ? "Submitting…" : "Submit Review"}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { API_URL } from "@/lib/config";
-import type { CateringPackage, Category } from "@/lib/types";
+import type { CateringPackage, Category, Review } from "@/lib/types";
 import { ButtonLink } from "@/components/ui/button";
 import { PackageCard } from "@/components/packages/PackageCard";
 import { Reveal } from "@/components/shared/Reveal";
@@ -107,6 +107,36 @@ async function PopularCategories() {
   );
 }
 
+async function Testimonials() {
+  const data = await fetchJson<{ reviews: Review[] }>("/reviews/testimonials?limit=3");
+  const reviews = data?.reviews ?? [];
+  if (reviews.length === 0) return null;
+  return (
+    <section className="bg-white">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <h2 className="text-2xl font-bold tracking-tight text-brand-900">What Customers Say</h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-3">
+          {reviews.map((review) => (
+            <figure key={review.id} className="rounded-2xl border border-brand-900/10 bg-cream p-6">
+              <p className="text-amber-500" aria-label={`Rated ${review.rating} out of 5`}>
+                {"★".repeat(review.rating)}
+                <span className="text-stone-300">{"★".repeat(5 - review.rating)}</span>
+              </p>
+              {review.comment && (
+                <blockquote className="mt-3 text-sm leading-relaxed text-stone-700">“{review.comment}”</blockquote>
+              )}
+              <figcaption className="mt-4 text-sm">
+                <span className="font-semibold text-brand-900">{review.customerName ?? "Customer"}</span>
+                {review.packageName && <span className="block text-xs text-stone-500">{review.packageName}</span>}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function HomePage() {
 
   return (
@@ -185,6 +215,10 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <Testimonials />
+      </Suspense>
 
       <section className="bg-brand-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
