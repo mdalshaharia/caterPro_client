@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, Tags, UserRound, UtensilsCrossed } from "lucide-react";
 import { authClient, type SessionUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +13,20 @@ function navFor(user: SessionUser) {
       : user.role === "manager"
         ? "/dashboard/manager"
         : "/dashboard/customer";
-  return [
+  const items = [
     { href: base, label: "Overview", icon: LayoutDashboard, exact: true },
     { href: `${base}/profile`, label: "Profile", icon: UserRound, exact: false },
   ];
+  if (user.role === "manager") {
+    items.splice(1, 0, { href: `${base}/packages`, label: "My Packages", icon: Package, exact: false });
+  }
+  if (user.role === "admin") {
+    items.splice(1, 0, { href: `${base}/categories`, label: "Categories", icon: Tags, exact: false });
+  }
+  if (user.role === "customer") {
+    items.splice(1, 0, { href: "/packages", label: "Browse Packages", icon: UtensilsCrossed, exact: false });
+  }
+  return items;
 }
 
 export function DashboardShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
