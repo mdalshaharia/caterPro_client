@@ -1,16 +1,65 @@
-import { getServerSession } from "@/lib/auth-server";
+"use client";
 
-export default async function Page() {
-  const session = await getServerSession();
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { apiFetch } from "@/lib/api";
+import type { CustomerStats } from "@/lib/types";
+import { StatCard, StatsLoading } from "@/components/dashboard/StatCard";
+import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
+import { formatBDT } from "@/lib/utils";
+
+export default function CustomerOverviewPage() {
+  const [stats, setStats] = useState<CustomerStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiFetch<CustomerStats>("/stats/customer")
+      .then(setStats)
+      .catch((err: Error) => setError(err.message));
+  }, []);
+
+  if (error && !stats) {
+    return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
+  }
+  if (!stats) return <StatsLoading />;
+
   return (
-    <section className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-bold text-brand-900">Customer Dashboard</h1>
-      <p className="mt-2 text-sm text-stone-600">
-        Welcome, {session?.user.name}. Your bookings, event tracking, and payments will live here.
-      </p>
-      <p className="mt-1 text-sm text-stone-500">{session?.user.email}</p>
+    <section>
+      <h1 className="text-xl font-bold text-brand-900">Dashboard Overview</h1>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Total Bookings" value={String(stats.totalBookings)} />
+        <StatCard label="Pending Requests" value={String(stats.pendingRequests)} />
+        <StatCard label="Confirmed Bookings" value={String(stats.confirmedBookings)} hint="Includes events in preparation / in progress" />
+        <StatCard label="Completed Events" value={String(stats.completedEvents)} />
+        <StatCard label="Total Amount Paid" value={formatBDT(stats.totalAmountPaid)} />
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
+        <h2 className="font-semibold text-brand-900">Recent Bookings</h2>
+        {stats.recentBookings.length === 0 ? (
+          <p className="mt-3 text-sm text-stone-500">
+            No bookings yet.{" "}
+            <Link href="/packages" className="font-semibold text-brand-700 hover:underline">Explore packages</Link>
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-stone-100">
+            {stats.recentBookings.map((booking) => (
+              <li key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <Link href={`/dashboard/customer/bookings/${booking.id}`} className="font-medium text-brand-900 hover:underline">
+                    {booking.packageName}
+                  </Link>
+                  <p className="text-sm text-stone-500">{booking.eventType} · {booking.eventDate} · {formatBDT(booking.totalAmount)}</p>
+                </div>
+                <div className="flex gap-2">
+                  <BookingStatusBadge status={booking.status} />
+                  <PaymentStatusBadge status={booking.paymentStatus} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
-
-export const instant = false;

@@ -102,6 +102,70 @@ export interface Payment {
   updatedAt: string | null;
 }
 
+export interface MonthlyRevenueRow {
+  month: string;
+  revenue: number;
+  transactions: number;
+}
+
+export interface StatusDistributionRow {
+  status: BookingStatus;
+  count: number;
+}
+
+export interface PopularPackageRow {
+  packageId: string | null;
+  packageName: string | null;
+  bookings: number;
+}
+
+export interface CustomerStats {
+  totalBookings: number;
+  pendingRequests: number;
+  confirmedBookings: number;
+  completedEvents: number;
+  totalAmountPaid: number;
+  recentBookings: Booking[];
+}
+
+export interface ManagerStats {
+  totalPackages: number;
+  totalBookingRequests: number;
+  confirmedBookings: number;
+  completedEvents: number;
+  totalRevenue: number;
+  successfulTransactions: number;
+  awaitingPayment: number;
+  monthlyRevenue: MonthlyRevenueRow[];
+  statusDistribution: StatusDistributionRow[];
+  popularPackages: PopularPackageRow[];
+}
+
+export interface AdminStats {
+  totalCustomers: number;
+  totalManagers: number;
+  totalPackages: number;
+  totalBookings: number;
+  totalCompletedEvents: number;
+  totalRevenueReceived: number;
+  monthlyRevenue: MonthlyRevenueRow[];
+  statusDistribution: StatusDistributionRow[];
+  popularPackages: PopularPackageRow[];
+}
+
+export interface Review {
+  id: string;
+  bookingId: string;
+  packageId: string;
+  managerId: string;
+  customerId: string;
+  rating: number;
+  comment: string | null;
+  customerName?: string;
+  packageName?: string | null;
+  createdAt: string | null;
+}
+
 export interface PackageListResponse {
   packages: CateringPackage[];
   total: number;
