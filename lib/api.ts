@@ -1,7 +1,8 @@
 import { authClient } from "@/lib/auth-client";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+import { API_URL } from "@/lib/config";
+
+export { API_URL };
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
