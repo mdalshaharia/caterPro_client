@@ -16,6 +16,8 @@ export interface SessionUser {
   businessName?: string | null;
   businessDescription?: string | null;
   businessImage?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export function dashboardPathForRole(role?: string | null): string {

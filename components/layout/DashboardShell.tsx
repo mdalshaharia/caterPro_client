@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarCheck2, CalendarRange, ClipboardList, CreditCard, LayoutDashboard, LogOut, Package, Tags, UserRound, UtensilsCrossed } from "lucide-react";
+import { CalendarCheck2, CalendarRange, ClipboardList, CreditCard, LayoutDashboard, LogOut, Package, Tags, UserRound, Users, UtensilsCrossed } from "lucide-react";
 import { authClient, type SessionUser } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -24,9 +24,12 @@ function navFor(user: SessionUser) {
     items.splice(4, 0, { href: `${base}/payments`, label: "Payments", icon: CreditCard, exact: false });
   }
   if (user.role === "admin") {
-    items.splice(1, 0, { href: `${base}/categories`, label: "Categories", icon: Tags, exact: false });
-    items.splice(2, 0, { href: `${base}/bookings`, label: "Bookings", icon: ClipboardList, exact: false });
-    items.splice(3, 0, { href: `${base}/transactions`, label: "Transactions", icon: CreditCard, exact: false });
+    items.splice(1, 0, { href: `${base}/managers`, label: "Managers", icon: Users, exact: false });
+    items.splice(2, 0, { href: `${base}/customers`, label: "Customers", icon: UserRound, exact: false });
+    items.splice(3, 0, { href: `${base}/packages`, label: "Packages", icon: Package, exact: false });
+    items.splice(4, 0, { href: `${base}/categories`, label: "Categories", icon: Tags, exact: false });
+    items.splice(5, 0, { href: `${base}/bookings`, label: "Bookings", icon: ClipboardList, exact: false });
+    items.splice(6, 0, { href: `${base}/transactions`, label: "Transactions", icon: CreditCard, exact: false });
   }
   if (user.role === "customer") {
     items.splice(1, 0, { href: "/packages", label: "Browse Packages", icon: UtensilsCrossed, exact: false });

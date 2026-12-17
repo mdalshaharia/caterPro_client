@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { Booking } from "@/lib/types";
+import type { SessionUser } from "@/lib/auth-client";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
 import { formatBDT } from "@/lib/utils";
 
@@ -20,6 +21,19 @@ export default function AdminBookingsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [managerId, setManagerId] = useState("");
+  const [date, setDate] = useState("");
+  const [managers, setManagers] = useState<SessionUser[]>([]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("managerId");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (fromUrl) setManagerId(fromUrl);
+    apiFetch<{ users: SessionUser[] }>("/admin/users?role=manager&limit=100")
+      .then((data) => setManagers(data.users))
+      .catch(() => setManagers([]));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -27,6 +41,8 @@ export default function AdminBookingsPage() {
     if (search.trim()) params.set("search", search.trim());
     if (status) params.set("status", status);
     if (paymentStatus) params.set("paymentStatus", paymentStatus);
+    if (managerId) params.set("managerId", managerId);
+    if (date) params.set("date", date);
     try {
       const data = await apiFetch<{ bookings: Booking[] }>(`/admin/bookings${params.toString() ? `?${params}` : ""}`);
       setBookings(data.bookings);
@@ -36,7 +52,7 @@ export default function AdminBookingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, paymentStatus]);
+  }, [search, status, paymentStatus, managerId, date]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -47,7 +63,7 @@ export default function AdminBookingsPage() {
     <section>
       <h1 className="text-xl font-bold text-brand-900">All Bookings</h1>
 
-      <div className="mt-6 grid gap-3 rounded-2xl border border-brand-900/10 bg-white p-4 shadow-sm sm:grid-cols-3">
+      <div className="mt-6 grid gap-3 rounded-2xl border border-brand-900/10 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by customer name" aria-label="Search bookings by customer name" className={inputClass} />
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by booking status" className={inputClass}>
           {STATUSES.map((s) => (
@@ -59,6 +75,13 @@ export default function AdminBookingsPage() {
             <option key={s || "all-payments"} value={s}>{s ? s : "All payment statuses"}</option>
           ))}
         </select>
+        <select value={managerId} onChange={(e) => setManagerId(e.target.value)} aria-label="Filter by catering manager" className={inputClass}>
+          <option value="">All managers</option>
+          {managers.map((manager) => (
+            <option key={manager.id} value={manager.id}>{manager.businessName ?? manager.name}</option>
+          ))}
+        </select>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Filter by event date" className={inputClass} />
       </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
