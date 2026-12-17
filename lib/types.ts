@@ -41,6 +41,47 @@ export interface CateringPackage {
   updatedAt: string | null;
 }
 
+export type BookingStatus =
+  | "pending"
+  | "confirmed"
+  | "preparation"
+  | "in_progress"
+  | "completed"
+  | "rejected"
+  | "cancelled";
+
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
+
+export interface BookingCustomer {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  businessName: string | null;
+}
+
+export interface Booking {
+  id: string;
+  customerId: string;
+  managerId: string;
+  packageId: string;
+  packageName: string;
+  pricePerPerson: number;
+  totalAmount: number;
+  eventType: string;
+  eventDate: string;
+  location: string;
+  guests: number;
+  specialInstructions: string | null;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  menuItems: MenuItem[];
+  customer?: BookingCustomer | null;
+  manager?: BookingCustomer | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 export interface PackageListResponse {
   packages: CateringPackage[];
   total: number;
