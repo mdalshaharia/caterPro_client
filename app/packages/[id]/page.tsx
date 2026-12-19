@@ -80,7 +80,7 @@ export default async function PackageDetailsPage({ params }: { params: Promise<{
           )}
 
           <div className="mt-8">
-            <ButtonLink href={`/dashboard/customer/bookings/new?packageId=${pkg.id}`} variant="accent">
+            <ButtonLink href={`/dashboard/customer/bookings/new?packageId=${pkg.id}`} variant="primary">
               Book This Package
             </ButtonLink>
           </div>

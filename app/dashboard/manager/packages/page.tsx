@@ -86,7 +86,7 @@ export default function ManagerPackagesPage() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Link href={`/dashboard/manager/packages/${pkg.id}/edit`} className={cn(buttonVariants.outline, "px-3 py-2")}>
+                <Link href={`/dashboard/manager/packages/${pkg.id}/edit`} className={cn(buttonVariants.secondary, "px-3 py-2")}>
                   <Pencil className="h-4 w-4" aria-hidden /> Edit
                 </Link>
                 <button

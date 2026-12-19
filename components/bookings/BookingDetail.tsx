@@ -217,7 +217,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                   nextStep.status === "completed" ? "Mark this event as completed? The customer will then be able to pay." : undefined,
                 )
               }
-              className={cn(buttonVariants.accent, "disabled:opacity-50")}
+              className={cn(buttonVariants.primary, "disabled:opacity-50")}
             >
               {pending ? "Updating…" : nextStep.label}
             </button>
@@ -230,7 +230,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               type="button"
               disabled={pending}
               onClick={handlePay}
-              className={cn(buttonVariants.accent, "disabled:opacity-50")}
+              className={cn(buttonVariants.primary, "disabled:opacity-50")}
             >
               {pending ? "Redirecting to payment…" : `Pay ${formatBDT(booking.totalAmount)} Now`}
             </button>

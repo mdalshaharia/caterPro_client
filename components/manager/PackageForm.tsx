@@ -194,7 +194,7 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
         <button
           type="button"
           onClick={() => setMenuItems((items) => [...items, { name: "", description: "", foodCategory: "Main Course", image: "" }])}
-          className={cn(buttonVariants.outline, "mt-4")}
+          className={cn(buttonVariants.secondary, "mt-4")}
         >
           <Plus className="h-4 w-4" aria-hidden /> Add menu item
         </button>

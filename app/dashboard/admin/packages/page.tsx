@@ -159,7 +159,7 @@ export default function AdminPackagesPage() {
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {pkg.isActive && (
-                      <Link href={`/packages/${pkg.id}`} className={cn(buttonVariants.outline, "px-3 py-1.5 text-xs")}>
+                      <Link href={`/packages/${pkg.id}`} className={cn(buttonVariants.secondary, "px-3 py-1.5 text-xs")}>
                         View Public Page
                       </Link>
                     )}
@@ -180,11 +180,11 @@ export default function AdminPackagesPage() {
           </div>
           {totalPages > 1 && (
             <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Package pages">
-              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={cn(buttonVariants.outline, "disabled:opacity-50")}>
+              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={cn(buttonVariants.secondary, "disabled:opacity-50")}>
                 Previous
               </button>
               <span className="text-sm text-stone-600">Page {page} of {totalPages}</span>
-              <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className={cn(buttonVariants.outline, "disabled:opacity-50")}>
+              <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className={cn(buttonVariants.secondary, "disabled:opacity-50")}>
                 Next
               </button>
             </nav>

@@ -117,7 +117,7 @@ export default function PackagesPage() {
         </select>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
           <button type="submit" className={buttonVariants.primary}>Apply</button>
-          <button type="button" onClick={clearFilters} className={buttonVariants.outline}>Clear filters</button>
+          <button type="button" onClick={clearFilters} className={buttonVariants.secondary}>Clear filters</button>
         </div>
       </form>
 
@@ -149,7 +149,7 @@ export default function PackagesPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className={cn(buttonVariants.outline, "disabled:opacity-50")}
+                className={cn(buttonVariants.secondary, "disabled:opacity-50")}
               >
                 Previous
               </button>
@@ -158,7 +158,7 @@ export default function PackagesPage() {
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className={cn(buttonVariants.outline, "disabled:opacity-50")}
+                className={cn(buttonVariants.secondary, "disabled:opacity-50")}
               >
                 Next
               </button>

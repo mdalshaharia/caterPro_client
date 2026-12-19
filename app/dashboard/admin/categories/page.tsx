@@ -108,7 +108,7 @@ export default function AdminCategoriesPage() {
             {pending ? "Saving…" : editingId ? "Save changes" : "Add category"}
           </button>
           {editingId && (
-            <button type="button" onClick={resetForm} className={buttonVariants.outline}>Cancel edit</button>
+            <button type="button" onClick={resetForm} className={buttonVariants.secondary}>Cancel edit</button>
           )}
         </div>
       </form>
@@ -138,7 +138,7 @@ export default function AdminCategoriesPage() {
               <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", cat.isActive ? "bg-brand-50 text-brand-800" : "bg-stone-100 text-stone-500")}>
                 {cat.isActive ? "Active" : "Inactive"}
               </span>
-              <button type="button" onClick={() => startEdit(cat)} aria-label={`Edit ${cat.name}`} className={cn(buttonVariants.outline, "px-3 py-2")}>
+              <button type="button" onClick={() => startEdit(cat)} aria-label={`Edit ${cat.name}`} className={cn(buttonVariants.secondary, "px-3 py-2")}>
                 <Pencil className="h-4 w-4" aria-hidden />
               </button>
               <button

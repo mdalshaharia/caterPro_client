@@ -83,7 +83,7 @@ export default function LoginPage() {
         <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
       </div>
 
-      <button type="button" onClick={handleGoogle} className={cn(buttonVariants.outline, "w-full")}>
+      <button type="button" onClick={handleGoogle} className={cn(buttonVariants.secondary, "w-full")}>
         Continue with Google
       </button>
 

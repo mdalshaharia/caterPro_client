@@ -53,7 +53,7 @@ async function FeaturedPackages() {
           <h2 className="text-2xl font-bold tracking-tight text-brand-900">Featured Catering Packages</h2>
           <p className="mt-1 text-sm text-stone-600">Hand-picked packages from our catering partners.</p>
         </div>
-        <ButtonLink href="/packages" variant="outline">View All Packages</ButtonLink>
+        <ButtonLink href="/packages" variant="secondary">View All Packages</ButtonLink>
       </div>
       {featured.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
@@ -154,10 +154,10 @@ export default function HomePage() {
             Compare verified catering packages with clear per-person pricing and full menus, then book in a few steps.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/packages" variant="accent">
+            <ButtonLink href="/packages" variant="primary">
               Explore Catering Services <ArrowRight className="h-4 w-4" aria-hidden />
             </ButtonLink>
-            <ButtonLink href="/contact" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10">
+            <ButtonLink href="/contact" variant="secondary" className="border-white/40 bg-transparent text-white hover:bg-white/10">
               Become a Catering Partner
             </ButtonLink>
           </div>
@@ -227,7 +227,7 @@ export default function HomePage() {
             Join CaterPro to publish packages, receive booking requests, and manage your events in one dashboard.
           </p>
           <div className="mt-6">
-            <ButtonLink href="/contact" variant="accent">Become a Catering Partner</ButtonLink>
+            <ButtonLink href="/contact" variant="primary">Become a Catering Partner</ButtonLink>
           </div>
         </div>
       </section>

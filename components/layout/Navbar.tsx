@@ -145,7 +145,7 @@ export function Navbar() {
             </div>
           ) : (
             <div className="flex gap-2">
-              <ButtonLink href="/login" variant="outline" className="flex-1">Login</ButtonLink>
+              <ButtonLink href="/login" variant="secondary" className="flex-1">Login</ButtonLink>
               <ButtonLink href="/register" className="flex-1">Register</ButtonLink>
             </div>
           )}

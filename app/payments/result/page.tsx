@@ -39,7 +39,7 @@ export default function PaymentResultPage() {
         <Link href={bookingHref} className={buttonVariants.primary}>
           View Booking
         </Link>
-        <Link href="/dashboard/customer/payments" className={cn(buttonVariants.outline)}>
+        <Link href="/dashboard/customer/payments" className={cn(buttonVariants.secondary)}>
           Payment History
         </Link>
       </div>

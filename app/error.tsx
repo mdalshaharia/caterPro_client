@@ -21,7 +21,7 @@ export default function ErrorPage({
         <button type="button" onClick={reset} className={buttonVariants.primary}>
           Try Again
         </button>
-        <Link href="/" className={cn(buttonVariants.outline)}>
+        <Link href="/" className={cn(buttonVariants.secondary)}>
           Return to Home
         </Link>
       </div>

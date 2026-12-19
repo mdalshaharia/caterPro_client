@@ -138,7 +138,7 @@ export default function NewBookingPage() {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
-      <button type="submit" disabled={pending} className={cn(buttonVariants.accent, "disabled:opacity-50")}>
+      <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
         {pending ? "Submitting…" : "Submit Booking Request"}
       </button>
     </form>
