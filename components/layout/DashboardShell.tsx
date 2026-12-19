@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarCheck2, CalendarRange, ClipboardList, CreditCard, LayoutDashboard, LogOut, Package, Tags, UserRound, Users, UtensilsCrossed } from "lucide-react";
 import { authClient, type SessionUser } from "@/lib/auth-client";
+import { clearAccessTokenCache } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 function navFor(user: SessionUser) {
@@ -45,6 +46,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
   const nav = navFor(user);
 
   async function handleLogout() {
+    clearAccessTokenCache();
     await authClient.signOut();
     router.push("/login");
     router.refresh();

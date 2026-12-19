@@ -6,6 +6,12 @@ export { API_URL };
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
+// Call on logout / login-as-different-user: without this, the previous user's
+// JWT stays cached for its lifetime and API calls run as the wrong identity.
+export function clearAccessTokenCache() {
+  cachedToken = null;
+}
+
 // Client-side only: returns the BetterAuth JWT for protected API calls.
 async function getAccessToken(): Promise<string | null> {
   if (cachedToken && cachedToken.expiresAt > Date.now() + 30_000) {

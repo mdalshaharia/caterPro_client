@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChefHat, ChevronDown, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
+import { clearAccessTokenCache } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -24,6 +25,7 @@ export function Navbar() {
   const dashboardHref = dashboardPathForRole(user?.role);
 
   async function handleLogout() {
+    clearAccessTokenCache();
     await authClient.signOut();
     setMenuOpen(false);
     router.push("/login");

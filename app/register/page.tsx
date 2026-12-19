@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
+import { clearAccessTokenCache } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export default function RegisterPage() {
         setError(authError.message ?? "Could not create your account");
         return;
       }
+      clearAccessTokenCache();
       const role = (data?.user as unknown as SessionUser | undefined)?.role;
       router.push(dashboardPathForRole(role));
       router.refresh();

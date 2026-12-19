@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
+import { clearAccessTokenCache } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ export default function LoginPage() {
         setError(authError.message ?? "Invalid email or password");
         return;
       }
+      clearAccessTokenCache();
       const role = (data?.user as unknown as SessionUser | undefined)?.role;
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(next && next.startsWith("/") ? next : dashboardPathForRole(role));
