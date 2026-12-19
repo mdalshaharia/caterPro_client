@@ -3,11 +3,19 @@ import Link from "next/link";
 import type { Category } from "@/lib/types";
 
 /** §5.7 — large light numeral, category name, tiny caption, image reveal on hover. */
-export function CategoryCard({ category, index }: { category: Category; index: number }) {
+export function CategoryCard({
+  category,
+  index,
+  href,
+}: {
+  category: Category;
+  index: number;
+  href?: string;
+}) {
   const numeral = String(index + 1).padStart(2, "0");
   return (
     <Link
-      href={`/packages?categoryId=${category.id}`}
+      href={href ?? `/packages?categoryId=${category.id}`}
       className="group flex h-full flex-col rounded-lg border border-line bg-surface p-5 shadow-1 transition-all duration-200 hover:-translate-y-1 hover:shadow-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span className="font-mono text-[2.25rem] font-light leading-none tracking-[-0.02em] text-ink/60">
