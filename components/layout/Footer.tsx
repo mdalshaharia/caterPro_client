@@ -1,14 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ChefHat, Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
 import { NewsletterForm } from "@/components/layout/NewsletterForm";
+import { CopyrightYear } from "@/components/layout/CopyrightYear";
 
-const quickLinks = [
-  { href: "/", label: "Home" },
-  { href: "/packages", label: "Catering Services" },
-  { href: "/about", label: "About Us" },
-  { href: "/contact", label: "Contact" },
-];
-
+// §6 footer — ink background, cream text. New X mark, never the bird (§2).
 function XIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
@@ -17,43 +14,102 @@ function XIcon({ className }: { className?: string }) {
   );
 }
 
+const quickLinks = [
+  { href: "/", label: "Home" },
+  { href: "/packages", label: "Catering Services" },
+  { href: "/about", label: "About Us" },
+  { href: "/contact", label: "Contact" },
+];
+
+const importantPages = [
+  { href: "/about", label: "About CaterPro" },
+  { href: "/contact", label: "Become a Partner" },
+  { href: "/packages", label: "Browse Packages" },
+  { href: "/login", label: "Log In" },
+  { href: "/register", label: "Register" },
+];
+
+// Inline stroke brand icons (lucide-react no longer ships brand icons).
+function FacebookIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+function LinkedinIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect width="4" height="12" x="2" y="9" />
+      <circle cx="4" cy="4" r="2" />
+    </svg>
+  );
+}
+function YoutubeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+      <path d="m10 15 5-3-5-3z" />
+    </svg>
+  );
+}
+
+const socials = [
+  { label: "Facebook", href: "#", Icon: FacebookIcon },
+  { label: "Instagram", href: "#", Icon: InstagramIcon },
+  { label: "LinkedIn", href: "#", Icon: LinkedinIcon },
+  { label: "YouTube", href: "#", Icon: YoutubeIcon },
+];
+
+const headingClass =
+  "text-[10.5px] font-medium uppercase tracking-[0.18em] text-accent-ink/50";
+const linkClass =
+  "text-sm text-accent-ink/75 underline-offset-4 transition-colors hover:text-accent-ink hover:underline";
+
 export function Footer() {
   return (
-    <footer className="bg-brand-950 text-brand-50">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+    <footer className="bg-ink text-accent-ink">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 md:grid-cols-2 md:px-8 lg:grid-cols-4">
         <div>
-          <Link href="/" className="flex items-center gap-2 font-bold text-white">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-500 text-stone-950">
-              <ChefHat className="h-5 w-5" aria-hidden />
-            </span>
-            Cater<span className="-ml-2 text-accent-400">Pro</span>
+          <Link href="/" aria-label="CaterPro home" className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <Logo tone="light" />
           </Link>
-          <p className="mt-4 text-sm leading-relaxed text-brand-100/80">
-            Discover verified catering packages, compare menus and pricing, and book your event in one place.
+          <p className="mt-4 max-w-[34ch] text-sm leading-relaxed text-accent-ink/70">
+            Verified catering packages with full menus and transparent pricing — book your event in
+            one place.
           </p>
-          <div className="mt-5 flex gap-2">
-            <a href="#" aria-label="CaterPro on X" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20">
-              <XIcon className="h-4 w-4" />
-            </a>
-            {["Facebook", "Instagram", "YouTube"].map((name) => (
-              <a
-                key={name}
-                href="#"
-                aria-label={`CaterPro on ${name}`}
-                className="flex h-9 items-center rounded-full bg-white/10 px-3 text-xs font-semibold transition-colors hover:bg-white/20"
-              >
-                {name}
-              </a>
-            ))}
-          </div>
+          <NewsletterForm />
         </div>
 
-        <nav aria-label="Footer">
-          <h3 className="font-semibold text-white">Quick Links</h3>
-          <ul className="mt-4 space-y-2 text-sm">
+        <nav aria-label="Quick links">
+          <h3 className={headingClass}>Quick links</h3>
+          <ul className="mt-4 space-y-2.5">
             {quickLinks.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="text-brand-100/80 transition-colors hover:text-white">
+              <li key={link.label}>
+                <Link href={link.href} className={linkClass}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Important pages">
+          <h3 className={headingClass}>Important pages</h3>
+          <ul className="mt-4 space-y-2.5">
+            {importantPages.map((link) => (
+              <li key={link.label}>
+                <Link href={link.href} className={linkClass}>
                   {link.label}
                 </Link>
               </li>
@@ -62,22 +118,51 @@ export function Footer() {
         </nav>
 
         <div>
-          <h3 className="font-semibold text-white">Contact</h3>
-          <ul className="mt-4 space-y-3 text-sm text-brand-100/80">
-            <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0" aria-hidden /> Dhaka, Bangladesh</li>
-            <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0" aria-hidden /> +880 1XXX-XXXXXX</li>
-            <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0" aria-hidden /> hello@caterpro.example</li>
+          <h3 className={headingClass}>Contact</h3>
+          <ul className="mt-4 space-y-3 text-sm text-accent-ink/75">
+            <li className="flex gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/50" strokeWidth={1.5} aria-hidden />
+              Dhaka, Bangladesh
+            </li>
+            <li className="flex gap-2.5">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/50" strokeWidth={1.5} aria-hidden />
+              <a href="tel:+8801000000000" className={linkClass}>+880 1XXX-XXXXXX</a>
+            </li>
+            <li className="flex gap-2.5">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/50" strokeWidth={1.5} aria-hidden />
+              <a href="mailto:hello@caterpro.example" className={linkClass}>hello@caterpro.example</a>
+            </li>
           </ul>
-        </div>
-
-        <div>
-          <h3 className="font-semibold text-white">Stay Updated</h3>
-          <p className="mt-4 text-sm text-brand-100/80">New packages and seasonal offers, occasionally. (UI only for now.)</p>
-          <NewsletterForm />
+          <div className="mt-5 flex gap-2">
+            <a
+              href="#"
+              aria-label="CaterPro on X"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-accent-ink/80 transition-colors hover:border-white/40 hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+            </a>
+            {socials.map(({ label, href, Icon }) => (
+              <a
+                key={label}
+                href={href}
+                aria-label={`CaterPro on ${label}`}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-accent-ink/80 transition-colors hover:border-white/40 hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <Icon className="h-4 w-4" />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-brand-100/60">
-        © CaterPro. All rights reserved.
+
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-accent-ink/50 md:px-8">
+          <p>© <Suspense fallback={<span>2026</span>}><CopyrightYear /></Suspense> CaterPro. All rights reserved.</p>
+          <p className="flex gap-5">
+            <a href="#" className="underline-offset-4 hover:text-accent-ink hover:underline">Privacy</a>
+            <a href="#" className="underline-offset-4 hover:text-accent-ink hover:underline">Terms</a>
+          </p>
+        </div>
       </div>
     </footer>
   );
