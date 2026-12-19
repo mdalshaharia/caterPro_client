@@ -14,7 +14,10 @@ import {
 } from "lucide-react";
 import { API_URL } from "@/lib/config";
 import type { CateringPackage, Category, Review } from "@/lib/types";
+import { ArrowDown } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { HeroDish } from "@/components/home/HeroDish";
 import { PackageCard } from "@/components/packages/PackageCard";
 import { Reveal } from "@/components/shared/Reveal";
 
@@ -141,25 +144,72 @@ export default function HomePage() {
 
   return (
     <>
-      <section className="bg-brand-900 text-white">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-sm font-medium">
-            <UtensilsCrossed className="h-4 w-4 text-accent-400" aria-hidden />
-            Weddings · Corporate · Birthdays · Family gatherings
-          </p>
-          <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-            Great catering for your event, without the runaround.
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-brand-100/90">
-            Compare verified catering packages with clear per-person pricing and full menus, then book in a few steps.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/packages" variant="primary">
-              Explore Catering Services <ArrowRight className="h-4 w-4" aria-hidden />
-            </ButtonLink>
-            <ButtonLink href="/contact" variant="secondary" className="border-white/40 bg-transparent text-white hover:bg-white/10">
-              Become a Catering Partner
-            </ButtonLink>
+      {/* §7.1 Warm Editorial hero — TUFT-derived measurements in docs/design-analysis.md */}
+      <section className="relative overflow-hidden bg-canvas">
+        <div aria-hidden className="pointer-events-none absolute inset-3 hidden border border-line md:block" />
+        <p
+          aria-hidden
+          className="absolute bottom-28 left-6 hidden rotate-180 text-[9px] font-medium uppercase tracking-[0.22em] text-muted [writing-mode:vertical-rl] lg:block"
+        >
+          Prepared, plated and served — event after event
+        </p>
+
+        <div className="relative mx-auto max-w-[1200px] px-5 pb-32 pt-12 md:px-8 md:pt-16">
+          <div className="flex items-start justify-between gap-6">
+            <Eyebrow>Collection N°1 · Verified partners</Eyebrow>
+            <p className="hidden text-right text-[10.5px] font-medium uppercase leading-[1.7] tracking-[0.18em] text-muted md:block">
+              Weddings, corporate
+              <br />
+              &amp; birthdays
+            </p>
+          </div>
+
+          <div className="mt-10 grid items-center gap-14 lg:mt-14 lg:grid-cols-2 lg:gap-8">
+            <div>
+              <Eyebrow numeral="01">Professional event catering</Eyebrow>
+              <h1 className="mt-4 max-w-[16ch] text-[clamp(2rem,4.2vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink">
+                Catering planned, priced and delivered — in one place.
+              </h1>
+              <p className="mt-5 max-w-[58ch] text-sm leading-[1.65] text-ink-2">
+                Compare verified catering packages with clear per-person pricing and full menus,
+                then book your event in a few steps.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <ButtonLink href="/packages" variant="primary">
+                  Explore Catering Services <ArrowRight className="h-4 w-4" aria-hidden />
+                </ButtonLink>
+                <ButtonLink href="/contact" variant="secondary">
+                  Become a Catering Partner
+                </ButtonLink>
+              </div>
+            </div>
+            <HeroDish />
+          </div>
+
+          {/* Bottom micro-row: numeral block, scroll cue, counter */}
+          <div className="absolute inset-x-5 bottom-8 flex items-end justify-between md:inset-x-8">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-4xl font-light leading-none tracking-[-0.02em] text-ink">
+                01
+              </span>
+              <span className="block border-l border-line pl-3 text-[9px] font-medium uppercase leading-[1.7] tracking-[0.22em] text-muted">
+                Featured
+                <br />
+                Packages
+              </span>
+            </div>
+            <div className="hidden flex-col items-center gap-2 sm:flex" aria-hidden>
+              <span className="flex items-center gap-1.5">
+                <span className="h-px w-6 bg-ink" />
+                <span className="h-1 w-1 rounded-full bg-ink/40" />
+                <span className="h-1 w-1 rounded-full bg-ink/40" />
+                <span className="h-1 w-1 rounded-full bg-ink/40" />
+              </span>
+              <span className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted">
+                <ArrowDown className="h-3 w-3" /> Scroll for the story
+              </span>
+            </div>
+            <span className="font-mono text-[11px] tabular-nums text-muted">01 / 04</span>
           </div>
         </div>
       </section>
