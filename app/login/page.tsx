@@ -21,25 +21,38 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setPending(true);
-    const { data, error: authError } = await authClient.signIn.email({ email, password });
-    setPending(false);
-    if (authError) {
-      setError(authError.message ?? "Invalid email or password");
-      return;
+    try {
+      const { data, error: authError } = await authClient.signIn.email({ email, password });
+      if (authError) {
+        setError(authError.message ?? "Invalid email or password");
+        return;
+      }
+      const role = (data?.user as unknown as SessionUser | undefined)?.role;
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") ? next : dashboardPathForRole(role));
+      router.refresh();
+    } catch {
+      setError(
+        "Could not reach the server. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
+      );
+    } finally {
+      setPending(false);
     }
-    const role = (data?.user as unknown as SessionUser | undefined)?.role;
-    const next = new URLSearchParams(window.location.search).get("next");
-    router.push(next && next.startsWith("/") ? next : dashboardPathForRole(role));
-    router.refresh();
   }
 
   async function handleGoogle() {
     setError(null);
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/dashboard`,
-      errorCallbackURL: `${window.location.origin}/login?error=google`,
-    });
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/dashboard`,
+        errorCallbackURL: `${window.location.origin}/login?error=google`,
+      });
+    } catch {
+      setError(
+        "Could not reach the server to start Google sign-in. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
+      );
+    }
   }
 
   return (

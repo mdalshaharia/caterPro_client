@@ -23,29 +23,42 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
     setPending(true);
-    const { data, error: authError } = await authClient.signUp.email({
-      name,
-      email,
-      password,
-      image: image.trim() || undefined,
-    });
-    setPending(false);
-    if (authError) {
-      setError(authError.message ?? "Could not create your account");
-      return;
+    try {
+      const { data, error: authError } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+        image: image.trim() || undefined,
+      });
+      if (authError) {
+        setError(authError.message ?? "Could not create your account");
+        return;
+      }
+      const role = (data?.user as unknown as SessionUser | undefined)?.role;
+      router.push(dashboardPathForRole(role));
+      router.refresh();
+    } catch {
+      setError(
+        "Could not reach the server. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
+      );
+    } finally {
+      setPending(false);
     }
-    const role = (data?.user as unknown as SessionUser | undefined)?.role;
-    router.push(dashboardPathForRole(role));
-    router.refresh();
   }
 
   async function handleGoogle() {
     setError(null);
-    await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `${window.location.origin}/dashboard`,
-      errorCallbackURL: `${window.location.origin}/register?error=google`,
-    });
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}/dashboard`,
+        errorCallbackURL: `${window.location.origin}/register?error=google`,
+      });
+    } catch {
+      setError(
+        "Could not reach the server to start Google sign-in. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
+      );
+    }
   }
 
   return (
