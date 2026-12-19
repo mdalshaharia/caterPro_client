@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import {
-  ArrowDown,
-  ArrowRight,
   BadgeCheck,
   CalendarCheck2,
   CreditCard,
@@ -20,7 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SkeletonCard } from "@/components/ui/Skeleton";
-import { HeroDish } from "@/components/home/HeroDish";
+import { HeroStage } from "@/components/home/HeroStage";
 import { CategoryCard } from "@/components/packages/CategoryCard";
 import { PackageCard } from "@/components/packages/PackageCard";
 import { Reveal } from "@/components/shared/Reveal";
@@ -197,64 +195,7 @@ export default function HomePage() {
           Prepared, plated and served — event after event
         </p>
 
-        <div className="relative mx-auto max-w-[1200px] px-5 pb-32 pt-12 md:px-8 md:pt-16">
-          <div className="flex items-start justify-between gap-6">
-            <Eyebrow>Collection N°1 · Verified partners</Eyebrow>
-            <p className="hidden text-right text-[10.5px] font-medium uppercase leading-[1.7] tracking-[0.18em] text-muted md:block">
-              Weddings, corporate
-              <br />
-              &amp; birthdays
-            </p>
-          </div>
-
-          <div className="mt-10 grid items-center gap-14 lg:mt-14 lg:grid-cols-2 lg:gap-8">
-            <div>
-              <Eyebrow numeral="01">Professional event catering</Eyebrow>
-              <h1 className="mt-4 max-w-[16ch] text-[clamp(2rem,4.2vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink">
-                Catering planned, priced and delivered — in one place.
-              </h1>
-              <p className="mt-5 max-w-[58ch] text-sm leading-[1.65] text-ink-2">
-                Compare verified catering packages with clear per-person pricing and full menus,
-                then book your event in a few steps.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink href="/packages" variant="primary">
-                  Explore Catering Services <ArrowRight className="h-4 w-4" aria-hidden />
-                </ButtonLink>
-                <ButtonLink href="/contact" variant="secondary">
-                  Become a Catering Partner
-                </ButtonLink>
-              </div>
-            </div>
-            <HeroDish />
-          </div>
-
-          {/* Bottom micro-row: numeral block, scroll cue, counter */}
-          <div className="absolute inset-x-5 bottom-8 flex items-end justify-between md:inset-x-8">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-4xl font-light leading-none tracking-[-0.02em] text-ink">
-                01
-              </span>
-              <span className="block border-l border-line pl-3 text-[9px] font-medium uppercase leading-[1.7] tracking-[0.22em] text-muted">
-                Featured
-                <br />
-                Packages
-              </span>
-            </div>
-            <div className="hidden flex-col items-center gap-2 sm:flex" aria-hidden>
-              <span className="flex items-center gap-1.5">
-                <span className="h-px w-6 bg-ink" />
-                <span className="h-1 w-1 rounded-full bg-ink/40" />
-                <span className="h-1 w-1 rounded-full bg-ink/40" />
-                <span className="h-1 w-1 rounded-full bg-ink/40" />
-              </span>
-              <span className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted">
-                <ArrowDown className="h-3 w-3" /> Scroll for the story
-              </span>
-            </div>
-            <span className="font-mono text-[11px] tabular-nums text-muted">01 / 04</span>
-          </div>
-        </div>
+        <HeroStage />
       </section>
 
       {/* §7.1.2 Featured packages */}
