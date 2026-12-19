@@ -15,3 +15,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# CaterPro Client — Agent Rules
+
+- Always read `CATERPRO_DESIGN_INSTRUCTIONS.md` and `PRD.md` before UI work.
+- Use design tokens from globals.css only; no hard-coded colours or font sizes.
+- Typography is compact: body 14px, labels 10.5px uppercase tracked, headings never oversized.
+- Reuse components in `components/ui` and `components/shared`; do not duplicate.
+- Buttons: only primary / secondary / ghost. Cards equal height. Images fixed aspect ratios.
+- Every data view needs loading (skeleton), empty and error states.
+- Never trust the client for price/amount/role; UI only displays server values.
+- Never commit secrets. Use `.env.local` and `.env.example`.
+- Commit after each meaningful unit with Conventional Commits (feat:, fix:, style:, refactor:, docs:).
+- Before finishing any task: run lint + build, check 360px and 1440px layouts.
+- This repo stays TypeScript (`.tsx`) per design instructions §2 ("stay consistent with whatever exists"); design files are referenced as `.js` there but map to their `.tsx` equivalents here.

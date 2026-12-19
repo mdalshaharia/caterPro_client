@@ -1,30 +1,117 @@
 @import "tailwindcss";
 
+/* CaterPro design tokens — CATERPRO_DESIGN_INSTRUCTIONS.md section 3.
+   Tailwind v4 utilities: bg-canvas, bg-surface, bg-surface-2, border-line,
+   text-ink, text-ink-2, text-muted, bg-accent, text-accent-ink, bg-olive,
+   text-saffron, bg-st-pending, rounded-sm, rounded-md, rounded-lg, shadow-1, shadow-2.
+   Legacy brand, accent and cream utility names are aliased to the new palette
+   during the page-by-page migration (D2-D7); remove once no file uses them. */
+:root {
+  /* Surfaces */
+  --bg: #f4efe6;
+  --surface: #fbf8f2;
+  --surface-2: #ede6d8;
+  --line: #ddd4c3;
+
+  /* Ink */
+  --ink: #1e1a16;
+  --ink-2: #4a433a;
+  --muted: #7c7365;
+
+  /* Brand */
+  --accent: #a34724;
+  --accent-ink: #fff8f0;
+  --olive: #4f5b3a;
+  --saffron: #c9a24b;
+
+  /* Status (dashboards) */
+  --st-pending: #b7791f;
+  --st-confirmed: #2f6f8f;
+  --st-prep: #7a5ba8;
+  --st-progress: #a34724;
+  --st-completed: #4f5b3a;
+  --st-paid: #2e7d4f;
+  --st-failed: #b3382c;
+  --st-refunded: #6b6b6b;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-1: 0 1px 2px rgba(30, 26, 22, 0.05), 0 4px 14px rgba(30, 26, 22, 0.05);
+  --shadow-2: 0 2px 4px rgba(30, 26, 22, 0.06), 0 12px 32px rgba(30, 26, 22, 0.08);
+
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --color-cream: #fffbf3;
-  --color-brand-50: #f2f7f0;
-  --color-brand-100: #e0eee0;
-  --color-brand-600: #1e7a46;
-  --color-brand-700: #166534;
-  --color-brand-800: #14532d;
-  --color-brand-900: #052e16;
-  --color-brand-950: #041f0e;
-  --color-accent-400: #fbbf24;
-  --color-accent-500: #f59e0b;
-  --color-accent-600: #d97706;
+
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-olive: var(--olive);
+  --color-saffron: var(--saffron);
+  --color-st-pending: var(--st-pending);
+  --color-st-confirmed: var(--st-confirmed);
+  --color-st-prep: var(--st-prep);
+  --color-st-progress: var(--st-progress);
+  --color-st-completed: var(--st-completed);
+  --color-st-paid: var(--st-paid);
+  --color-st-failed: var(--st-failed);
+  --color-st-refunded: var(--st-refunded);
+
+  /* Legacy aliases to new palette (removed after D7 migration) */
+  --color-cream: var(--bg);
+  --color-brand-50: var(--surface-2);
+  --color-brand-100: var(--line);
+  --color-brand-600: var(--accent);
+  --color-brand-700: var(--accent);
+  --color-brand-800: #8f3e20;
+  --color-brand-900: var(--ink);
+  --color-brand-950: #171310;
+  --color-accent-400: #d9b566;
+  --color-accent-500: var(--saffron);
+  --color-accent-600: var(--accent);
 }
 
-:root {
-  --background: #fffbf3;
-  --foreground: #1c1917;
+@theme {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-1: 0 1px 2px rgba(30, 26, 22, 0.05), 0 4px 14px rgba(30, 26, 22, 0.05);
+  --shadow-2: 0 2px 4px rgba(30, 26, 22, 0.06), 0 12px 32px rgba(30, 26, 22, 0.08);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--ink-2);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  /* §4: body 14px / line-height 1.65 */
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+::selection {
+  background: rgba(201, 162, 75, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

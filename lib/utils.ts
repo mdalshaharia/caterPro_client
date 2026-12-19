@@ -6,5 +6,5 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatBDT(amount: number): string {
-  return `৳${amount.toLocaleString("en-IN")}`;
+  return `৳${amount.toLocaleString("en-BD")}`;
 }
