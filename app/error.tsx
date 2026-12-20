@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/utils";
 
 export default function ErrorPage({
@@ -11,10 +12,10 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-8">
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent-600">Something went wrong</p>
-      <h1 className="mt-2 text-3xl font-bold tracking-tight text-brand-900">We couldn’t load this page</h1>
-      <p className="mx-auto mt-3 max-w-md text-stone-600">
+    <section className="mx-auto max-w-[1200px] px-5 py-24 text-center md:px-8">
+      <Eyebrow>Something went wrong</Eyebrow>
+      <h1 className="mt-3 text-2xl font-medium tracking-tight text-ink">We couldn’t load this page</h1>
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-2">
         An unexpected error occurred. Please try again — if the problem continues, return to the home page.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">

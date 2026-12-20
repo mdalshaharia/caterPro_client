@@ -8,7 +8,9 @@ import { PaymentStatusBadge } from "@/components/bookings/BookingBadges";
 import { formatBDT } from "@/lib/utils";
 
 const inputClass =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
 
 const STATUSES = ["", "paid", "pending", "failed", "refunded"];
 
@@ -42,9 +44,9 @@ export default function AdminTransactionsPage() {
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Transactions</h1>
-      <p className="mt-1 text-sm text-stone-600">
-        Platform revenue received: <span className="font-semibold text-brand-900">{formatBDT(totalRevenue)}</span>
+      <h1 className="text-xl font-medium tracking-tight text-ink">Transactions</h1>
+      <p className="mt-1 text-sm text-muted">
+        Platform revenue received: <span className="font-medium tabular-nums text-ink">{formatBDT(totalRevenue)}</span>
       </p>
 
       <div className="mt-6 max-w-xs">
@@ -55,23 +57,27 @@ export default function AdminTransactionsPage() {
         </select>
       </div>
 
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading transactions" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading transactions" />
       ) : payments.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <p className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No transactions in this view yet.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
           {payments.map((payment) => (
-            <article key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-900/10 bg-white p-4 shadow-sm">
+            <article key={payment.id} className={`flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
               <div>
-                <Link href={`/dashboard/admin/bookings/${payment.bookingId}`} className="font-semibold text-brand-900 hover:underline">
+                <Link href={`/dashboard/admin/bookings/${payment.bookingId}`} className="font-medium text-ink underline-offset-4 hover:underline">
                   {payment.packageName ?? "Catering booking"}
                 </Link>
-                <p className="text-sm text-stone-600">
+                <p className="mt-1 text-sm text-muted">
                   {payment.customer ? `${payment.customer.name} · ` : ""}
                   {payment.manager?.businessName ?? payment.manager?.name ?? ""} · {formatBDT(payment.amount)} ·{" "}
                   {payment.method ?? "stripe"} · Tran {payment.tranId}

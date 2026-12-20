@@ -15,28 +15,47 @@ import {
 import type { MonthlyRevenueRow, StatusDistributionRow } from "@/lib/types";
 import { formatBDT } from "@/lib/utils";
 
+/** §7.8 chart palette — status tokens from globals.css (ink at 60% via --muted axis). */
 const STATUS_COLORS: Record<string, string> = {
-  pending: "#f59e0b",
-  confirmed: "#166534",
-  preparation: "#0284c7",
-  in_progress: "#7c3aed",
-  completed: "#059669",
-  rejected: "#dc2626",
-  cancelled: "#78716c",
+  pending: "#b7791f",
+  confirmed: "#2f6f8f",
+  preparation: "#7a5ba8",
+  in_progress: "#a34724",
+  completed: "#4f5b3a",
+  rejected: "#b3382c",
+  cancelled: "#6b6b6b",
+};
+
+const ACCENT = "#523d2d";
+const INK_2 = "#4a433a";
+const MUTED = "#7c7365";
+const LINE = "#ddd4c3";
+const TOOLTIP_STYLE = {
+  backgroundColor: "#fbf8f2",
+  border: `1px solid ${LINE}`,
+  borderRadius: 8,
+  fontSize: 12,
+  color: INK_2,
 };
 
 export function MonthlyRevenueChart({ data }: { data: MonthlyRevenueRow[] }) {
   if (data.length === 0) {
-    return <p className="py-10 text-center text-sm text-stone-500">No revenue yet — payments will appear here.</p>;
+    return <p className="py-10 text-center text-sm text-muted">No revenue yet — payments will appear here.</p>;
   }
   return (
     <div className="h-64 w-full" role="img" aria-label="Monthly revenue chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => formatBDT(v)} width={72} />
-          <Tooltip formatter={(value) => [formatBDT(Number(value ?? 0)), "Revenue"]} />
-          <Bar dataKey="revenue" fill="#166534" radius={[6, 6, 0, 0]} />
+          <XAxis dataKey="month" tick={{ fontSize: 12, fill: MUTED }} axisLine={{ stroke: LINE }} tickLine={false} />
+          <YAxis
+            tick={{ fontSize: 12, fill: MUTED }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v: number) => formatBDT(v)}
+            width={72}
+          />
+          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => [formatBDT(Number(value ?? 0)), "Revenue"]} />
+          <Bar dataKey="revenue" fill={ACCENT} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -45,7 +64,7 @@ export function MonthlyRevenueChart({ data }: { data: MonthlyRevenueRow[] }) {
 
 export function StatusDistributionChart({ data }: { data: StatusDistributionRow[] }) {
   if (data.length === 0) {
-    return <p className="py-10 text-center text-sm text-stone-500">No bookings yet.</p>;
+    return <p className="py-10 text-center text-sm text-muted">No bookings yet.</p>;
   }
   return (
     <div className="h-64 w-full" role="img" aria-label="Booking status distribution chart">
@@ -63,8 +82,8 @@ export function StatusDistributionChart({ data }: { data: StatusDistributionRow[
               <Cell key={row.status} fill={STATUS_COLORS[row.status] ?? "#78716c"} />
             ))}
           </Pie>
-          <Tooltip />
-          <Legend formatter={(value: string) => value.replace("_", " ")} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} />
+          <Legend wrapperStyle={{ fontSize: 12 }} formatter={(value: string) => value.replace("_", " ")} />
         </PieChart>
       </ResponsiveContainer>
     </div>

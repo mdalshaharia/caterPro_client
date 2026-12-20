@@ -5,6 +5,9 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { CateringPackage } from "@/lib/types";
 import { PackageCard } from "@/components/packages/PackageCard";
+import { SkeletonCard } from "@/components/ui/Skeleton";
+
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
 
 export default function CustomerPackagesPage() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
@@ -21,20 +24,24 @@ export default function CustomerPackagesPage() {
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-brand-900">Explore Catering Packages</h1>
-        <Link href="/packages" className="text-sm font-semibold text-brand-700 hover:underline">
-          Search & filter all packages
+        <h1 className="text-xl font-medium tracking-tight text-ink">Explore Catering Packages</h1>
+        <Link href="/packages" className="text-[13px] font-medium text-accent underline-offset-4 hover:underline">
+          Search &amp; filter all packages
         </Link>
       </div>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
       {loading ? (
         <div className="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-label="Loading packages">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-64 animate-pulse rounded-2xl bg-brand-50" />
+            <SkeletonCard key={i} />
           ))}
         </div>
       ) : packages.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <p className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No packages available yet.
         </p>
       ) : (

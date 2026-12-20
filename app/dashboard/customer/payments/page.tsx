@@ -7,6 +7,9 @@ import type { Payment } from "@/lib/types";
 import { PaymentStatusBadge } from "@/components/bookings/BookingBadges";
 import { formatBDT } from "@/lib/utils";
 
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
+
 export default function CustomerPaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,27 +26,34 @@ export default function CustomerPaymentsPage() {
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Payment History</h1>
-      <p className="mt-1 text-sm text-stone-600">
-        Total paid: <span className="font-semibold text-brand-900">{formatBDT(totalPaid)}</span>
+      <h1 className="text-xl font-medium tracking-tight text-ink">Payment History</h1>
+      <p className="mt-1 text-sm text-muted">
+        Total paid: <span className="font-medium tabular-nums text-ink">{formatBDT(totalPaid)}</span>
       </p>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading payments" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading payments" />
       ) : payments.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <p className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No payments yet. Payments become available after an event is completed.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
           {payments.map((payment) => (
-            <article key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-900/10 bg-white p-5 shadow-sm">
+            <article key={payment.id} className={`flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
               <div>
-                <Link href={`/dashboard/customer/bookings/${payment.bookingId}`} className="font-semibold text-brand-900 hover:underline">
+                <Link
+                  href={`/dashboard/customer/bookings/${payment.bookingId}`}
+                  className="font-medium text-ink underline-offset-4 hover:underline"
+                >
                   {payment.packageName ?? "Catering booking"}
                 </Link>
-                <p className="mt-1 text-sm text-stone-600">
+                <p className="mt-1 text-sm text-muted">
                   {formatBDT(payment.amount)} · {payment.method ?? "stripe"} · Tran {payment.tranId}
                   {payment.paidAt ? ` · Paid ${new Date(payment.paidAt).toLocaleDateString()}` : ""}
                 </p>

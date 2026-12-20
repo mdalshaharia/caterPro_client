@@ -5,13 +5,21 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { Booking } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
-import { formatBDT } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { cn, formatBDT } from "@/lib/utils";
+
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
+const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
 
 export default function ManagerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toReject, setToReject] = useState<Booking | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -31,7 +39,6 @@ export default function ManagerBookingsPage() {
   }, [load]);
 
   async function act(booking: Booking, action: "accept" | "reject") {
-    if (action === "reject" && !window.confirm("Reject this booking request?")) return;
     setError(null);
     setNotice(null);
     try {
@@ -43,38 +50,65 @@ export default function ManagerBookingsPage() {
     }
   }
 
+  async function confirmReject() {
+    if (!toReject) return;
+    setBusy(true);
+    await act(toReject, "reject");
+    setToReject(null);
+    setBusy(false);
+  }
+
   const pending = bookings.filter((b) => b.status === "pending");
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Booking Requests</h1>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{notice}</p>}
+      <h1 className="text-xl font-medium tracking-tight text-ink">Booking Requests</h1>
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={`mt-4 ${noticeClass}`}>
+          {notice}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading booking requests" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading booking requests" />
       ) : bookings.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <div className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No booking requests yet. When customers book your packages, they will appear here.
         </div>
       ) : (
         <>
           {pending.length > 0 && (
             <div className="mt-6 space-y-3">
-              <h2 className="font-semibold text-brand-900">Pending Requests ({pending.length})</h2>
+              <h2 className="text-base font-medium text-ink">Pending Requests ({pending.length})</h2>
               {pending.map((booking) => (
-                <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => act(booking, "reject")} />
+                <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => setToReject(booking)} />
               ))}
             </div>
           )}
           <div className="mt-8 space-y-3">
-            <h2 className="font-semibold text-brand-900">All Requests</h2>
+            <h2 className="text-base font-medium text-ink">All Requests</h2>
             {bookings.map((booking) => (
-              <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => act(booking, "reject")} />
+              <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => setToReject(booking)} />
             ))}
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={toReject !== null}
+        title="Reject this booking request?"
+        description={toReject ? `The customer booking ${toReject.packageName} will be notified as rejected.` : undefined}
+        confirmLabel="Reject booking"
+        danger
+        busy={busy}
+        onConfirm={confirmReject}
+        onCancel={() => setToReject(null)}
+      />
     </section>
   );
 }
@@ -89,13 +123,13 @@ function BookingRow({
   onReject: () => void;
 }) {
   return (
-    <article className="rounded-2xl border border-brand-900/10 bg-white p-5 shadow-sm">
+    <article className={cardClass}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href={`/dashboard/manager/bookings/${booking.id}`} className="font-semibold text-brand-900 hover:underline">
+          <Link href={`/dashboard/manager/bookings/${booking.id}`} className="font-medium text-ink underline-offset-4 hover:underline">
             {booking.packageName}
           </Link>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-muted">
             {booking.customer ? `${booking.customer.name} · ` : ""}
             {booking.eventType} · {booking.eventDate} · {booking.location} · {booking.guests} guests · {formatBDT(booking.totalAmount)}
           </p>
@@ -106,18 +140,19 @@ function BookingRow({
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href={`/dashboard/manager/bookings/${booking.id}`}
-          className="rounded-full border border-brand-700/30 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50"
-        >
+        <Link href={`/dashboard/manager/bookings/${booking.id}`} className={buttonVariants.secondary}>
           View Details
         </Link>
         {booking.status === "pending" && (
           <>
-            <button type="button" onClick={onAccept} className="rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-800">
+            <button type="button" onClick={onAccept} className={buttonVariants.primary}>
               Accept
             </button>
-            <button type="button" onClick={onReject} className="rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
+            <button
+              type="button"
+              onClick={onReject}
+              className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed")}
+            >
               Reject
             </button>
           </>

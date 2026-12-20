@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, MapPin, Star, Users, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Loader2, MapPin, Star, Users, UtensilsCrossed } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Booking, Review } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
 import { BookingStepper } from "@/components/bookings/BookingStepper";
 import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn, formatBDT } from "@/lib/utils";
 
@@ -32,6 +33,13 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [reviewPending, setReviewPending] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [confirmReq, setConfirmReq] = useState<{
+    title: string;
+    description?: string;
+    confirmLabel: string;
+    run: () => Promise<void>;
+  } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -71,8 +79,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
     load();
   }, [load]);
 
-  async function act(path: string, body?: unknown, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return;
+  async function runAction(path: string, body?: unknown) {
     setPending(true);
     setError(null);
     setNotice(null);
@@ -87,6 +94,19 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
       setError(err instanceof Error ? err.message : "Could not update this booking.");
     } finally {
       setPending(false);
+    }
+  }
+
+  /** Destructive/confirmable actions go through ConfirmDialog (§5.11); others run directly. */
+  function act(
+    path: string,
+    body?: unknown,
+    confirm?: { title: string; description?: string; confirmLabel: string },
+  ) {
+    if (confirm) {
+      setConfirmReq({ ...confirm, run: () => runAction(path, body) });
+    } else {
+      void runAction(path, body);
     }
   }
 
@@ -109,6 +129,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
 
   async function handlePay() {
     setPending(true);
+    setRedirecting(true);
     setError(null);
     setNotice(null);
     try {
@@ -117,6 +138,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start payment. Please try again.");
       setPending(false);
+      setRedirecting(false);
     }
   }
 
@@ -205,7 +227,12 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
             <button
               type="button"
               disabled={pending}
-              onClick={() => act(`/bookings/${booking.id}/cancel`, undefined, "Cancel this booking request?")}
+              onClick={() =>
+                act(`/bookings/${booking.id}/cancel`, undefined, {
+                  title: "Cancel this booking request?",
+                  confirmLabel: "Cancel booking",
+                })
+              }
               className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
             >
               Cancel Request
@@ -224,7 +251,12 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => act(`/bookings/${booking.id}/reject`, undefined, "Reject this booking request?")}
+                onClick={() =>
+                  act(`/bookings/${booking.id}/reject`, undefined, {
+                    title: "Reject this booking request?",
+                    confirmLabel: "Reject booking",
+                  })
+                }
                 className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
               >
                 Reject
@@ -239,7 +271,13 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                 act(
                   `/bookings/${booking.id}/status`,
                   { status: nextStep.status },
-                  nextStep.status === "completed" ? "Mark this event as completed? The customer will then be able to pay." : undefined,
+                  nextStep.status === "completed"
+                    ? {
+                        title: "Mark this event as completed?",
+                        description: "The customer will then be able to pay.",
+                        confirmLabel: "Mark completed",
+                      }
+                    : undefined,
                 )
               }
               className={cn(buttonVariants.primary, "disabled:opacity-50")}
@@ -345,6 +383,30 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
             </form>
           )}
         </section>
+      )}
+
+      <ConfirmDialog
+        open={confirmReq !== null}
+        title={confirmReq?.title ?? "Confirm"}
+        description={confirmReq?.description}
+        confirmLabel={confirmReq?.confirmLabel ?? "Confirm"}
+        danger={confirmReq?.confirmLabel.startsWith("Cancel") || confirmReq?.confirmLabel.startsWith("Reject")}
+        busy={pending}
+        onConfirm={() => {
+          const req = confirmReq;
+          setConfirmReq(null);
+          if (req) void req.run();
+        }}
+        onCancel={() => setConfirmReq(null)}
+      />
+
+      {/* §7.8 — full-screen-safe loading overlay during payment redirect. */}
+      {redirecting && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-canvas/85 px-6 text-center backdrop-blur-sm" role="status">
+          <Loader2 className="h-8 w-8 animate-spin text-accent" aria-hidden />
+          <p className="text-base font-medium text-ink">Redirecting to secure payment…</p>
+          <p className="text-sm text-muted">Please don’t close this page.</p>
+        </div>
       )}
     </div>
   );

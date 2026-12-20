@@ -5,6 +5,8 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { Booking, BookingStatus } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
+import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatBDT } from "@/lib/utils";
 
 const NEXT_STEP: Partial<Record<BookingStatus, { status: BookingStatus; label: string }>> = {
@@ -20,11 +22,17 @@ const SECTIONS: { status: BookingStatus; title: string }[] = [
   { status: "completed", title: "Completed Events" },
 ];
 
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
+const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
+
 export default function ManagerEventsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toComplete, setToComplete] = useState<Booking | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -46,7 +54,10 @@ export default function ManagerEventsPage() {
   async function advance(booking: Booking) {
     const next = NEXT_STEP[booking.status];
     if (!next) return;
-    if (next.status === "completed" && !window.confirm("Mark this event as completed? The customer will then be able to pay.")) return;
+    if (next.status === "completed") {
+      setToComplete(booking);
+      return;
+    }
     setError(null);
     setNotice(null);
     try {
@@ -58,34 +69,64 @@ export default function ManagerEventsPage() {
     }
   }
 
+  async function confirmComplete() {
+    if (!toComplete) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/bookings/${toComplete.id}/status`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) });
+      setNotice("Event marked completed — the customer can now pay.");
+      setToComplete(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update event status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Manage Events</h1>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{notice}</p>}
+      <h1 className="text-xl font-medium tracking-tight text-ink">Manage Events</h1>
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={`mt-4 ${noticeClass}`}>
+          {notice}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading events" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading events" />
       ) : (
         SECTIONS.map((section) => {
           const items = bookings.filter((b) => b.status === section.status);
           return (
             <div key={section.status} className="mt-8">
-              <h2 className="font-semibold text-brand-900">{section.title} ({items.length})</h2>
+              <h2 className="text-base font-medium text-ink">
+                {section.title} <span className="text-muted">({items.length})</span>
+              </h2>
               {items.length === 0 ? (
-                <p className="mt-3 text-sm text-stone-500">No events in this stage yet.</p>
+                <p className="mt-3 text-sm text-muted">No events in this stage yet.</p>
               ) : (
                 <div className="mt-3 space-y-3">
                   {items.map((booking) => {
                     const next = NEXT_STEP[booking.status];
                     return (
-                      <article key={booking.id} className="rounded-2xl border border-brand-900/10 bg-white p-5 shadow-sm">
+                      <article key={booking.id} className={cardClass}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <Link href={`/dashboard/manager/bookings/${booking.id}`} className="font-semibold text-brand-900 hover:underline">
+                            <Link
+                              href={`/dashboard/manager/bookings/${booking.id}`}
+                              className="font-medium text-ink underline-offset-4 hover:underline"
+                            >
                               {booking.packageName}
                             </Link>
-                            <p className="mt-1 text-sm text-stone-600">
+                            <p className="mt-1 text-sm text-muted">
                               {booking.customer ? `${booking.customer.name} · ` : ""}
                               {booking.eventDate} · {booking.location} · {booking.guests} guests · {formatBDT(booking.totalAmount)}
                             </p>
@@ -96,16 +137,12 @@ export default function ManagerEventsPage() {
                           </div>
                         </div>
                         {next && (
-                          <button
-                            type="button"
-                            onClick={() => advance(booking)}
-                            className="mt-4 rounded-full bg-accent-500 px-4 py-2 text-sm font-semibold text-stone-950 transition-colors hover:bg-accent-400"
-                          >
+                          <button type="button" onClick={() => advance(booking)} className={`${buttonVariants.primary} mt-4`}>
                             {next.label}
                           </button>
                         )}
                         {booking.status === "completed" && booking.paymentStatus === "pending" && (
-                          <p className="mt-3 text-sm text-amber-700">Completed — awaiting customer payment.</p>
+                          <p className="mt-3 text-sm text-st-pending">Completed — awaiting customer payment.</p>
                         )}
                       </article>
                     );
@@ -116,6 +153,16 @@ export default function ManagerEventsPage() {
           );
         })
       )}
+
+      <ConfirmDialog
+        open={toComplete !== null}
+        title="Mark this event as completed?"
+        description="The customer will then be able to pay for this booking."
+        confirmLabel="Mark completed"
+        busy={busy}
+        onConfirm={confirmComplete}
+        onCancel={() => setToComplete(null)}
+      />
     </section>
   );
 }

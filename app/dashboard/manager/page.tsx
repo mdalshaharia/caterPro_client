@@ -7,6 +7,9 @@ import { StatCard, StatsLoading } from "@/components/dashboard/StatCard";
 import { MonthlyRevenueChart, StatusDistributionChart } from "@/components/dashboard/Charts";
 import { formatBDT } from "@/lib/utils";
 
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const cardClass = "rounded-lg border border-line bg-surface p-6 shadow-1";
+
 export default function ManagerOverviewPage() {
   const [stats, setStats] = useState<ManagerStats | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,13 +21,17 @@ export default function ManagerOverviewPage() {
   }, []);
 
   if (error && !stats) {
-    return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
+    return (
+      <p role="alert" className={errorClass}>
+        {error}
+      </p>
+    );
   }
   if (!stats) return <StatsLoading />;
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Dashboard Overview</h1>
+      <h1 className="text-xl font-medium tracking-tight text-ink">Dashboard Overview</h1>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Total Catering Packages" value={String(stats.totalPackages)} />
         <StatCard label="Total Booking Requests" value={String(stats.totalBookingRequests)} />
@@ -36,30 +43,35 @@ export default function ManagerOverviewPage() {
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-          <h2 className="font-semibold text-brand-900">Monthly Revenue</h2>
+        <div className={cardClass}>
+          <h2 className="text-base font-medium text-ink">Monthly Revenue</h2>
           <div className="mt-4">
             <MonthlyRevenueChart data={stats.monthlyRevenue} />
           </div>
         </div>
-        <div className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-          <h2 className="font-semibold text-brand-900">Booking Status Distribution</h2>
+        <div className={cardClass}>
+          <h2 className="text-base font-medium text-ink">Booking Status Distribution</h2>
           <div className="mt-4">
             <StatusDistributionChart data={stats.statusDistribution} />
           </div>
         </div>
       </div>
 
-      <div className="mt-8 rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-brand-900">Most Popular Packages</h2>
+      <div className={`mt-8 ${cardClass}`}>
+        <h2 className="text-base font-medium text-ink">Most Popular Packages</h2>
         {stats.popularPackages.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-500">No bookings yet — popular packages will rank here.</p>
+          <p className="mt-3 text-sm text-muted">No bookings yet — popular packages will rank here.</p>
         ) : (
           <ol className="mt-4 space-y-2">
             {stats.popularPackages.map((pkg, i) => (
-              <li key={pkg.packageId ?? i} className="flex items-center justify-between rounded-xl bg-cream px-4 py-3 text-sm">
-                <span className="font-medium text-brand-900">{i + 1}. {pkg.packageName ?? "Deleted package"}</span>
-                <span className="text-stone-600">{pkg.bookings} booking{pkg.bookings === 1 ? "" : "s"}</span>
+              <li key={pkg.packageId ?? i} className="flex items-center justify-between rounded-sm border border-line bg-canvas px-4 py-3 text-sm">
+                <span className="font-medium text-ink">
+                  <span className="mr-2 font-mono font-light tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  {pkg.packageName ?? "Deleted package"}
+                </span>
+                <span className="text-muted">
+                  {pkg.bookings} booking{pkg.bookings === 1 ? "" : "s"}
+                </span>
               </li>
             ))}
           </ol>

@@ -22,11 +22,11 @@ export default function EditPackagePage() {
   }, [id]);
 
   if (pkg === undefined) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading package" />;
+    return <div className="h-64 animate-pulse rounded-lg bg-surface-2" aria-label="Loading package" />;
   }
   if (!pkg) {
     return (
-      <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+      <p role="alert" className="rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed">
         {error ?? "Package not found."}
       </p>
     );

@@ -5,13 +5,21 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import type { Booking } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
-import { formatBDT } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { cn, formatBDT } from "@/lib/utils";
+
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
+const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
 
 export default function CustomerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [toCancel, setToCancel] = useState<Booking | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -30,44 +38,59 @@ export default function CustomerBookingsPage() {
     load();
   }, [load]);
 
-  async function handleCancel(booking: Booking) {
-    if (!window.confirm(`Cancel your ${booking.eventType} booking request for ${booking.packageName}?`)) return;
+  async function confirmCancel() {
+    if (!toCancel) return;
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/bookings/${booking.id}/cancel`, { method: "PATCH" });
+      await apiFetch(`/bookings/${toCancel.id}/cancel`, { method: "PATCH" });
       setNotice("Booking request cancelled.");
+      setToCancel(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not cancel this booking.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">My Bookings</h1>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{notice}</p>}
+      <h1 className="text-xl font-medium tracking-tight text-ink">My Bookings</h1>
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={`mt-4 ${noticeClass}`}>
+          {notice}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading bookings" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading bookings" />
       ) : bookings.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <div className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No bookings yet.{" "}
-          <Link href="/packages" className="font-semibold text-brand-700 hover:underline">
+          <Link href="/packages" className="font-medium text-accent underline-offset-4 hover:underline">
             Explore catering packages
           </Link>
         </div>
       ) : (
         <div className="mt-6 space-y-3">
           {bookings.map((booking) => (
-            <article key={booking.id} className="rounded-2xl border border-brand-900/10 bg-white p-5 shadow-sm">
+            <article key={booking.id} className={cardClass}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <Link href={`/dashboard/customer/bookings/${booking.id}`} className="font-semibold text-brand-900 hover:underline">
+                  <Link
+                    href={`/dashboard/customer/bookings/${booking.id}`}
+                    className="font-medium text-ink underline-offset-4 hover:underline"
+                  >
                     {booking.packageName}
                   </Link>
-                  <p className="mt-1 text-sm text-stone-600">
+                  <p className="mt-1 text-sm text-muted">
                     {booking.eventType} · {booking.eventDate} · {booking.guests} guests · {formatBDT(booking.totalAmount)}
                   </p>
                 </div>
@@ -77,17 +100,14 @@ export default function CustomerBookingsPage() {
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  href={`/dashboard/customer/bookings/${booking.id}`}
-                  className="rounded-full border border-brand-700/30 bg-white px-4 py-2 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50"
-                >
+                <Link href={`/dashboard/customer/bookings/${booking.id}`} className={buttonVariants.secondary}>
                   View Details
                 </Link>
                 {booking.status === "pending" && (
                   <button
                     type="button"
-                    onClick={() => handleCancel(booking)}
-                    className="rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                    onClick={() => setToCancel(booking)}
+                    className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed")}
                   >
                     Cancel Request
                   </button>
@@ -97,6 +117,19 @@ export default function CustomerBookingsPage() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={toCancel !== null}
+        title="Cancel this booking request?"
+        description={
+          toCancel ? `Your ${toCancel.eventType} booking for ${toCancel.packageName} will be cancelled.` : undefined
+        }
+        confirmLabel="Cancel booking"
+        danger
+        busy={busy}
+        onConfirm={confirmCancel}
+        onCancel={() => setToCancel(null)}
+      />
     </section>
   );
 }

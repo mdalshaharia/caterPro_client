@@ -23,14 +23,14 @@ export default function PaymentResultPage() {
   return (
     <section className="mx-auto max-w-md px-4 py-24 text-center sm:px-6">
       {paid ? (
-        <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" aria-hidden />
+        <CheckCircle2 className="mx-auto h-14 w-14 text-st-paid" aria-hidden />
       ) : (
-        <XCircle className="mx-auto h-14 w-14 text-red-500" aria-hidden />
+        <XCircle className="mx-auto h-14 w-14 text-st-failed" aria-hidden />
       )}
-      <h1 className="mt-4 text-2xl font-bold tracking-tight text-brand-900">
+      <h1 className="mt-4 text-2xl font-medium tracking-tight text-ink">
         {status === null ? "Checking payment…" : paid ? "Payment successful" : "Payment not completed"}
       </h1>
-      <p className="mt-3 text-stone-600">
+      <p className="mt-3 text-ink-2">
         {paid
           ? "Thank you — your payment has been verified and this booking is marked as paid."
           : "Your payment was not completed. You can try again from your booking details — no amount has been charged for this attempt."}

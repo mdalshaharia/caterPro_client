@@ -5,10 +5,17 @@ import { Pencil, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Category } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { cn } from "@/lib/utils";
 
 const inputClass =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const textareaClass =
+  "w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -20,6 +27,8 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [image, setImage] = useState("");
+  const [toDelete, setToDelete] = useState<Category | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -72,80 +81,95 @@ export default function AdminCategoriesPage() {
     }
   }
 
-  async function handleDelete(cat: Category) {
-    if (!window.confirm(`Deactivate category “${cat.name}”? It will be hidden from the public site.`)) return;
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setBusy(true);
+    setError(null);
     try {
-      await apiFetch(`/categories/${cat.id}`, { method: "DELETE" });
+      await apiFetch(`/categories/${toDelete.id}`, { method: "DELETE" });
+      setToDelete(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete category.");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Catering Categories</h1>
+      <h1 className="text-xl font-medium tracking-tight text-ink">Catering Categories</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-brand-900">{editingId ? "Edit Category" : "Add Category"}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5 rounded-lg border border-line bg-surface p-6 shadow-1">
+        <h2 className="text-base font-medium text-ink">{editingId ? "Edit Category" : "Add Category"}</h2>
+        <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="cat-name" className="mb-1 block text-sm font-medium text-stone-700">Name</label>
+            <label htmlFor="cat-name" className={labelClass}>
+              Name
+            </label>
             <input id="cat-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="e.g. Wedding Catering" />
           </div>
           <div>
-            <label htmlFor="cat-image" className="mb-1 block text-sm font-medium text-stone-700">Image URL (optional)</label>
+            <label htmlFor="cat-image" className={labelClass}>
+              Image URL <span className="font-normal normal-case tracking-normal">(optional)</span>
+            </label>
             <input id="cat-image" type="url" value={image} onChange={(e) => setImage(e.target.value)} className={inputClass} placeholder="https://…" />
           </div>
         </div>
         <div>
-          <label htmlFor="cat-description" className="mb-1 block text-sm font-medium text-stone-700">Description (optional)</label>
-          <textarea id="cat-description" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
+          <label htmlFor="cat-description" className={labelClass}>
+            Description <span className="font-normal normal-case tracking-normal">(optional)</span>
+          </label>
+          <textarea id="cat-description" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={textareaClass} />
         </div>
-        {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        {error && (
+          <p role="alert" className={errorClass}>
+            {error}
+          </p>
+        )}
         <div className="flex gap-2">
-          <button type="submit" disabled={pending} className={buttonVariants.primary}>
+          <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
             {pending ? "Saving…" : editingId ? "Save changes" : "Add category"}
           </button>
           {editingId && (
-            <button type="button" onClick={resetForm} className={buttonVariants.secondary}>Cancel edit</button>
+            <button type="button" onClick={resetForm} className={buttonVariants.secondary}>
+              Cancel edit
+            </button>
           )}
         </div>
       </form>
 
       {loading ? (
-        <div className="mt-6 h-40 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading categories" />
+        <div className="mt-6 h-40 animate-pulse rounded-lg bg-surface-2" aria-label="Loading categories" />
       ) : categories.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-8 text-center text-stone-500">
+        <p className="mt-6 rounded-lg border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
           No categories yet — add your first one above.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
           {categories.map((cat) => (
-            <article key={cat.id} className="flex items-center gap-4 rounded-2xl border border-brand-900/10 bg-white p-4 shadow-sm">
+            <article key={cat.id} className={`flex items-center gap-4 ${cardClass}`}>
               {cat.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={cat.image} alt="" className="h-12 w-12 rounded-xl object-cover" />
+                <img src={cat.image} alt="" className="h-12 w-12 rounded-sm object-cover" />
               ) : (
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 font-bold text-brand-700">
+                <span className="flex h-12 w-12 items-center justify-center rounded-sm bg-surface-2 font-medium text-accent" aria-hidden>
                   {cat.name.charAt(0)}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-brand-900">{cat.name}</p>
-                <p className="truncate text-sm text-stone-500">{cat.description ?? "—"}</p>
+                <p className="font-medium text-ink">{cat.name}</p>
+                <p className="truncate text-sm text-muted">{cat.description ?? "—"}</p>
               </div>
-              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", cat.isActive ? "bg-brand-50 text-brand-800" : "bg-stone-100 text-stone-500")}>
-                {cat.isActive ? "Active" : "Inactive"}
-              </span>
-              <button type="button" onClick={() => startEdit(cat)} aria-label={`Edit ${cat.name}`} className={cn(buttonVariants.secondary, "px-3 py-2")}>
+              <StatusChip tone={cat.isActive ? "completed" : "refunded"}>{cat.isActive ? "Active" : "Inactive"}</StatusChip>
+              <button type="button" onClick={() => startEdit(cat)} aria-label={`Edit ${cat.name}`} className={cn(buttonVariants.secondary, "h-10 w-10 px-0")}>
                 <Pencil className="h-4 w-4" aria-hidden />
               </button>
               <button
                 type="button"
-                onClick={() => handleDelete(cat)}
+                onClick={() => setToDelete(cat)}
                 aria-label={`Delete ${cat.name}`}
-                className="rounded-full border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                className={cn(buttonVariants.ghost, "h-10 w-10 px-0 text-st-failed hover:text-st-failed")}
               >
                 <Trash2 className="h-4 w-4" aria-hidden />
               </button>
@@ -153,6 +177,17 @@ export default function AdminCategoriesPage() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={toDelete ? `Deactivate category “${toDelete.name}”?` : "Deactivate category"}
+        description="It will be hidden from the public site."
+        confirmLabel="Deactivate"
+        danger
+        busy={busy}
+        onConfirm={confirmDelete}
+        onCancel={() => setToDelete(null)}
+      />
     </section>
   );
 }

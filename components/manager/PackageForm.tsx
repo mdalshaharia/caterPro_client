@@ -6,18 +6,33 @@ import { Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { CateringPackage, Category } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/utils";
 
 const FOOD_CATEGORIES = ["Appetizer", "Main Course", "Dessert", "Beverage", "Other"];
 
 const inputClass =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const textareaClass =
+  "w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 
 interface MenuDraft {
   name: string;
   description: string;
   foodCategory: string;
   image: string;
+}
+
+/** §5 form section — eyebrow heading over hairline, fields below. */
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="border-t border-line pt-6 first:border-t-0 first:pt-0">
+      <legend className="sr-only">{title}</legend>
+      <Eyebrow>{title}</Eyebrow>
+      <div className="mt-4">{children}</div>
+    </fieldset>
+  );
 }
 
 export function PackageForm({ initial }: { initial?: CateringPackage }) {
@@ -94,56 +109,78 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-bold text-brand-900">{initial ? "Edit Package" : "Create Package"}</h1>
+    <form onSubmit={handleSubmit} className="space-y-7 rounded-lg border border-line bg-surface p-6 shadow-1">
+      <div>
+        <Eyebrow>{initial ? "Manager · Edit package" : "Manager · New package"}</Eyebrow>
+        <h1 className="mt-2 text-xl font-medium tracking-tight text-ink">{initial ? "Edit Package" : "Create Package"}</h1>
+      </div>
 
-      <div>
-        <label htmlFor="pkg-name" className="mb-1 block text-sm font-medium text-stone-700">Package name</label>
-        <input id="pkg-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
-      </div>
-      <div>
-        <label htmlFor="pkg-description" className="mb-1 block text-sm font-medium text-stone-700">Description</label>
-        <textarea id="pkg-description" required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="pkg-category" className="mb-1 block text-sm font-medium text-stone-700">Category</label>
-          <select id="pkg-category" required value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
-            <option value="" disabled>Select a category</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.name}</option>
-            ))}
-          </select>
+      <FormSection title="Basics">
+        <div className="space-y-5">
+          <div>
+            <label htmlFor="pkg-name" className={labelClass}>
+              Package name
+            </label>
+            <input id="pkg-name" required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="pkg-description" className={labelClass}>
+              Description
+            </label>
+            <textarea id="pkg-description" required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className={textareaClass} />
+          </div>
+          <div>
+            <label htmlFor="pkg-category" className={labelClass}>
+              Category
+            </label>
+            <select id="pkg-category" required value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={inputClass}>
+              <option value="" disabled>
+                Select a category
+              </option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+      </FormSection>
+
+      <FormSection title="Pricing">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="pkg-price" className={labelClass}>
+              Price per person (৳)
+            </label>
+            <input id="pkg-price" required type="number" min="1" step="any" value={pricePerPerson} onChange={(e) => setPricePerPerson(e.target.value)} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="pkg-guests" className={labelClass}>
+              Minimum guests
+            </label>
+            <input id="pkg-guests" required type="number" min="1" step="1" value={minGuests} onChange={(e) => setMinGuests(e.target.value)} className={inputClass} />
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Image">
         <div>
-          <label htmlFor="pkg-image" className="mb-1 block text-sm font-medium text-stone-700">Package image URL</label>
+          <label htmlFor="pkg-image" className={labelClass}>
+            Package image URL
+          </label>
           <input id="pkg-image" required type="url" placeholder="https://…" value={image} onChange={(e) => setImage(e.target.value)} className={inputClass} />
+          {image.trim() && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image.trim()} alt="" className="mt-3 aspect-[4/3] w-44 rounded-sm border border-line object-cover" />
+          )}
         </div>
-        <div>
-          <label htmlFor="pkg-price" className="mb-1 block text-sm font-medium text-stone-700">Price per person (৳)</label>
-          <input id="pkg-price" required type="number" min="1" step="any" value={pricePerPerson} onChange={(e) => setPricePerPerson(e.target.value)} className={inputClass} />
-        </div>
-        <div>
-          <label htmlFor="pkg-guests" className="mb-1 block text-sm font-medium text-stone-700">Minimum guests</label>
-          <input id="pkg-guests" required type="number" min="1" step="1" value={minGuests} onChange={(e) => setMinGuests(e.target.value)} className={inputClass} />
-        </div>
-      </div>
-      <div>
-        <label htmlFor="pkg-info" className="mb-1 block text-sm font-medium text-stone-700">
-          Additional information <span className="font-normal text-stone-400">(optional)</span>
-        </label>
-        <textarea id="pkg-info" rows={2} value={additionalInfo} onChange={(e) => setAdditionalInfo(e.target.value)} className={inputClass} />
-      </div>
-      <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
-        <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="h-4 w-4 accent-brand-700" />
-        Feature this package on the home page
-      </label>
+      </FormSection>
 
-      <fieldset className="rounded-2xl border border-brand-900/10 p-4">
-        <legend className="px-2 text-sm font-semibold text-brand-900">Included Menu Items</legend>
+      <FormSection title="Menu items">
         <div className="space-y-4">
           {menuItems.map((item, index) => (
-            <div key={index} className="grid gap-3 rounded-xl bg-cream p-4 sm:grid-cols-2">
+            <div key={index} className="grid gap-3 rounded-sm border border-line bg-canvas p-4 sm:grid-cols-2">
               <input
                 required
                 placeholder="Item name (e.g. Beef Curry)"
@@ -159,7 +196,9 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
                 className={inputClass}
               >
                 {FOOD_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
                 ))}
               </select>
               <input
@@ -183,7 +222,7 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
                   disabled={menuItems.length <= 1}
                   onClick={() => setMenuItems((items) => items.filter((_, i) => i !== index))}
                   aria-label={`Remove menu item ${index + 1}`}
-                  className="rounded-xl border border-red-200 bg-white px-3 text-red-600 transition-colors hover:bg-red-50 disabled:opacity-40"
+                  className={cn(buttonVariants.ghost, "h-10 w-10 shrink-0 px-0 text-st-failed hover:text-st-failed disabled:opacity-40")}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </button>
@@ -198,11 +237,30 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
         >
           <Plus className="h-4 w-4" aria-hidden /> Add menu item
         </button>
-      </fieldset>
+      </FormSection>
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <FormSection title="Additional info">
+        <div className="space-y-5">
+          <div>
+            <label htmlFor="pkg-info" className={labelClass}>
+              Additional information <span className="font-normal normal-case tracking-normal">(optional)</span>
+            </label>
+            <textarea id="pkg-info" rows={2} value={additionalInfo} onChange={(e) => setAdditionalInfo(e.target.value)} className={textareaClass} />
+          </div>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink-2">
+            <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} className="h-4 w-4 accent-accent" />
+            Feature this package on the home page
+          </label>
+        </div>
+      </FormSection>
 
-      <button type="submit" disabled={pending} className={buttonVariants.primary}>
+      {error && (
+        <p role="alert" className="rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed">
+          {error}
+        </p>
+      )}
+
+      <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
         {pending ? "Saving…" : initial ? "Save changes" : "Create package"}
       </button>
     </form>

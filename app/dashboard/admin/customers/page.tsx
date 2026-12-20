@@ -3,10 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { SessionUser } from "@/lib/auth-client";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 
 const inputClass =
-  "rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const roleSelectClass =
+  "h-9 rounded-sm border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent";
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
+const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
+
+type PendingRole = { customer: SessionUser; role: string };
 
 export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<SessionUser[]>([]);
@@ -14,6 +22,8 @@ export default function AdminCustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingRole, setPendingRole] = useState<PendingRole | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,8 +45,16 @@ export default function AdminCustomersPage() {
     load();
   }, [load]);
 
-  async function changeRole(customer: SessionUser, role: string) {
-    if (!window.confirm(`Change ${customer.name}'s role to ${role}?`)) return;
+  // Controlled select: shows the pending role while its confirm dialog is open,
+  // and snaps back to the server role if the admin cancels.
+  function selectValue(customer: SessionUser) {
+    return pendingRole?.customer.id === customer.id ? pendingRole.role : customer.role;
+  }
+
+  async function confirmRoleChange() {
+    if (!pendingRole) return;
+    const { customer, role } = pendingRole;
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
@@ -45,16 +63,20 @@ export default function AdminCustomersPage() {
         body: JSON.stringify({ role }),
       });
       setNotice(`${customer.name} is now a ${role}.`);
+      setPendingRole(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not change role.");
+      setPendingRole(null);
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <section>
-      <h1 className="text-xl font-bold text-brand-900">Customers</h1>
-      <p className="mt-1 text-sm text-stone-600">
+      <h1 className="text-xl font-medium tracking-tight text-ink">Customers</h1>
+      <p className="mt-1 max-w-[70ch] text-sm text-muted">
         Search customers and manage their roles. Promoting a customer to Manager authorizes a catering business account.
       </p>
 
@@ -64,46 +86,56 @@ export default function AdminCustomersPage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by name or email"
           aria-label="Search customers by name or email"
-          className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+          className={inputClass}
         />
       </div>
 
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {notice && <p role="status" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{notice}</p>}
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className={`mt-4 ${noticeClass}`}>
+          {notice}
+        </p>
+      )}
 
       {loading ? (
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading customers" />
+        <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading customers" />
       ) : customers.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-dashed border-brand-700/30 bg-white p-10 text-center text-stone-500">
+        <p className="mt-6 rounded-lg border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
           No customers match your search.
         </p>
       ) : (
         <div className="mt-6 space-y-3">
           {customers.map((customer) => (
-            <article key={customer.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-900/10 bg-white p-4 shadow-sm">
+            <article key={customer.id} className={`flex flex-wrap items-center gap-4 ${cardClass}`}>
               {customer.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={customer.image} alt="" className="h-11 w-11 rounded-full object-cover" />
               ) : (
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-700 font-semibold text-white">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent font-semibold text-accent-ink" aria-hidden>
                   {customer.name.charAt(0).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-brand-900">{customer.name}</p>
-                <p className="truncate text-sm text-stone-500">
+                <p className="font-medium text-ink">{customer.name}</p>
+                <p className="truncate text-sm text-muted">
                   {customer.email}
                   {customer.phone ? ` · ${customer.phone}` : ""}
                   {customer.createdAt ? ` · Joined ${new Date(customer.createdAt).toLocaleDateString()}` : ""}
                 </p>
               </div>
-              <label className="flex items-center gap-2 text-sm text-stone-600">
+              <label className="flex items-center gap-2 text-sm text-ink-2">
                 Role
                 <select
-                  defaultValue={customer.role}
+                  value={selectValue(customer)}
                   aria-label={`Change role for ${customer.name}`}
-                  onChange={(e) => changeRole(customer, e.target.value)}
-                  className={cn(inputClass, "py-1.5")}
+                  onChange={(e) => {
+                    if (e.target.value !== customer.role) setPendingRole({ customer, role: e.target.value });
+                  }}
+                  className={cn(roleSelectClass, pendingRole?.customer.id === customer.id && "border-accent")}
                 >
                   <option value="customer">Customer</option>
                   <option value="manager">Manager</option>
@@ -114,6 +146,23 @@ export default function AdminCustomersPage() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingRole !== null}
+        title={pendingRole ? `Change ${pendingRole.customer.name}'s role to ${pendingRole.role}?` : "Change role"}
+        description={
+          pendingRole?.role === "manager"
+            ? "This authorizes a catering business account. They will manage packages and bookings from the manager dashboard."
+            : pendingRole?.role === "admin"
+              ? "This grants full platform administration access."
+              : undefined
+        }
+        confirmLabel="Change role"
+        danger={pendingRole?.role === "admin"}
+        busy={busy}
+        onConfirm={confirmRoleChange}
+        onCancel={() => setPendingRole(null)}
+      />
     </section>
   );
 }

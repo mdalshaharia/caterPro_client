@@ -4,9 +4,16 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { SessionUser } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { cn } from "@/lib/utils";
 
 const inputClass =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const textareaClass =
+  "w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
+const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
+const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 
 export function ProfileForm() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -53,57 +60,89 @@ export function ProfileForm() {
   }
 
   if (error && !user) {
-    return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
+    return (
+      <p role="alert" className={errorClass}>
+        {error}
+      </p>
+    );
   }
   if (!user) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading profile" />;
+    return <div className="h-64 animate-pulse rounded-lg bg-surface-2" aria-label="Loading profile" />;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-lg border border-line bg-surface p-6 shadow-1">
       <div>
-        <h1 className="text-xl font-bold text-brand-900">Profile</h1>
-        <p className="mt-1 text-sm text-stone-500">{user.email} · {user.role}</p>
+        <Eyebrow>Account</Eyebrow>
+        <h1 className="mt-2 text-xl font-medium tracking-tight text-ink">Profile</h1>
+        <p className="mt-1 text-sm text-muted">
+          {user.email} · {user.role}
+        </p>
       </div>
 
-      <div>
-        <label htmlFor="name" className="mb-1 block text-sm font-medium text-stone-700">Full name</label>
-        <input id="name" name="name" required defaultValue={user.name} className={inputClass} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="name" className={labelClass}>
+            Full name
+          </label>
+          <input id="name" name="name" required defaultValue={user.name} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="phone" className={labelClass}>
+            Contact number
+          </label>
+          <input id="phone" name="phone" defaultValue={user.phone ?? ""} className={inputClass} />
+        </div>
       </div>
       <div>
-        <label htmlFor="image" className="mb-1 block text-sm font-medium text-stone-700">Profile image URL</label>
+        <label htmlFor="image" className={labelClass}>
+          Profile image URL
+        </label>
         <input id="image" name="image" type="url" defaultValue={user.image ?? ""} className={inputClass} placeholder="https://…" />
       </div>
       <div>
-        <label htmlFor="phone" className="mb-1 block text-sm font-medium text-stone-700">Contact number</label>
-        <input id="phone" name="phone" defaultValue={user.phone ?? ""} className={inputClass} />
-      </div>
-      <div>
-        <label htmlFor="address" className="mb-1 block text-sm font-medium text-stone-700">Address</label>
+        <label htmlFor="address" className={labelClass}>
+          Address
+        </label>
         <input id="address" name="address" defaultValue={user.address ?? ""} className={inputClass} />
       </div>
 
       {user.role === "manager" && (
-        <>
+        <div className="space-y-5 border-t border-line pt-6">
+          <Eyebrow>Business</Eyebrow>
           <div>
-            <label htmlFor="businessName" className="mb-1 block text-sm font-medium text-stone-700">Business name</label>
+            <label htmlFor="businessName" className={labelClass}>
+              Business name
+            </label>
             <input id="businessName" name="businessName" defaultValue={user.businessName ?? ""} className={inputClass} />
           </div>
           <div>
-            <label htmlFor="businessDescription" className="mb-1 block text-sm font-medium text-stone-700">Business description</label>
-            <textarea id="businessDescription" name="businessDescription" rows={3} defaultValue={user.businessDescription ?? ""} className={inputClass} />
+            <label htmlFor="businessDescription" className={labelClass}>
+              Business description
+            </label>
+            <textarea id="businessDescription" name="businessDescription" rows={3} defaultValue={user.businessDescription ?? ""} className={textareaClass} />
           </div>
           <div>
-            <label htmlFor="businessImage" className="mb-1 block text-sm font-medium text-stone-700">Business image URL</label>
+            <label htmlFor="businessImage" className={labelClass}>
+              Business image URL
+            </label>
             <input id="businessImage" name="businessImage" type="url" defaultValue={user.businessImage ?? ""} className={inputClass} placeholder="https://…" />
           </div>
-        </>
+        </div>
       )}
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-      {saved && <p role="status" className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">Profile updated.</p>}
+      {error && (
+        <p role="alert" className={errorClass}>
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className={noticeClass}>
+          Profile updated.
+        </p>
+      )}
 
-      <button type="submit" disabled={pending} className={buttonVariants.primary}>
+      <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
         {pending ? "Saving…" : "Save changes"}
       </button>
     </form>
