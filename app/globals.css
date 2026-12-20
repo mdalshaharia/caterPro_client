@@ -19,7 +19,7 @@
   --muted: #7c7365;
 
   /* Brand */
-  --accent: #a34724;
+  --accent: #523D2D;
   --accent-ink: #fff8f0;
   --olive: #4f5b3a;
   --saffron: #c9a24b;
@@ -35,9 +35,9 @@
   --st-refunded: #6b6b6b;
 
   /* Shape */
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  /* --radius-sm: 8px;
+  --radius: 0px;
+  --radius-lg: 0px; */
   --shadow-1: 0 1px 2px rgba(30, 26, 22, 0.05), 0 4px 14px rgba(30, 26, 22, 0.05);
   --shadow-2: 0 2px 4px rgba(30, 26, 22, 0.06), 0 12px 32px rgba(30, 26, 22, 0.08);
 
@@ -86,9 +86,9 @@
 }
 
 @theme {
-  --radius-sm: 8px;
+  /* --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 16px; */
   --shadow-1: 0 1px 2px rgba(30, 26, 22, 0.05), 0 4px 14px rgba(30, 26, 22, 0.05);
   --shadow-2: 0 2px 4px rgba(30, 26, 22, 0.06), 0 12px 32px rgba(30, 26, 22, 0.08);
 }
