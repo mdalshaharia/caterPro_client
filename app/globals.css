@@ -4,8 +4,7 @@
    Tailwind v4 utilities: bg-canvas, bg-surface, bg-surface-2, border-line,
    text-ink, text-ink-2, text-muted, bg-accent, text-accent-ink, bg-olive,
    text-saffron, bg-st-pending, rounded-sm, rounded-md, rounded-lg, shadow-1, shadow-2.
-   Legacy brand, accent and cream utility names are aliased to the new palette
-   during the page-by-page migration (D2-D7); remove once no file uses them. */
+   (Legacy brand/accent/cream aliases removed in D7 — all pages use tokens.) */
 :root {
   /* Surfaces */
   --bg: #f4efe6;
@@ -70,19 +69,6 @@
   --color-st-paid: var(--st-paid);
   --color-st-failed: var(--st-failed);
   --color-st-refunded: var(--st-refunded);
-
-  /* Legacy aliases to new palette (removed after D7 migration) */
-  --color-cream: var(--bg);
-  --color-brand-50: var(--surface-2);
-  --color-brand-100: var(--line);
-  --color-brand-600: var(--accent);
-  --color-brand-700: var(--accent);
-  --color-brand-800: #8f3e20;
-  --color-brand-900: var(--ink);
-  --color-brand-950: #171310;
-  --color-accent-400: #d9b566;
-  --color-accent-500: var(--saffron);
-  --color-accent-600: var(--accent);
 }
 
 @theme {
@@ -113,5 +99,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  /* §8 — CSS animations/transitions (typing dots, skeletons, hovers) become instant. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
