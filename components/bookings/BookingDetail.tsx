@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, MapPin, Users, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, MapPin, Star, Users, UtensilsCrossed } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Booking, Review } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
+import { BookingStepper } from "@/components/bookings/BookingStepper";
 import { buttonVariants } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn, formatBDT } from "@/lib/utils";
 
 const NEXT_STEP: Partial<Record<Booking["status"], { status: Booking["status"]; label: string }>> = {
@@ -13,6 +15,13 @@ const NEXT_STEP: Partial<Record<Booking["status"], { status: Booking["status"]; 
   preparation: { status: "in_progress", label: "Mark Service In Progress" },
   in_progress: { status: "completed", label: "Mark Event Completed" },
 };
+
+const inputClass =
+  "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const textareaClass =
+  "w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
+const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
+const dtClass = "text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 
 export function BookingDetail({ bookingId, variant }: { bookingId: string; variant: "customer" | "manager" | "admin" }) {
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -82,10 +91,14 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   }
 
   if (error && !booking) {
-    return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>;
+    return (
+      <p role="alert" className="rounded-lg border border-line bg-surface px-5 py-4 text-sm text-st-failed">
+        {error}
+      </p>
+    );
   }
   if (!booking) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-brand-50" aria-label="Loading booking" />;
+    return <div className="h-64 animate-pulse rounded-lg bg-surface-2" aria-label="Loading booking" />;
   }
 
   const nextStep = NEXT_STEP[booking.status];
@@ -109,11 +122,11 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
+      <section className="rounded-lg border border-line bg-surface p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-brand-900">{booking.packageName}</h1>
-            <p className="mt-1 text-sm text-stone-600">{booking.eventType} booking</p>
+            <h1 className="text-xl font-medium tracking-tight text-ink">{booking.packageName}</h1>
+            <p className="mt-1 text-sm text-ink-2">{booking.eventType} booking</p>
           </div>
           <div className="flex gap-2">
             <BookingStatusBadge status={booking.status} />
@@ -121,59 +134,71 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
           </div>
         </div>
 
-        <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-          <div className="flex gap-2">
-            <CalendarDays className="h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+        <dl className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          <div className="flex gap-2.5">
+            <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
             <div>
-              <dt className="font-semibold text-brand-900">Event date</dt>
-              <dd className="text-stone-600">{booking.eventDate}</dd>
+              <dt className={dtClass}>Event date</dt>
+              <dd className="mt-0.5 text-sm text-ink-2">{booking.eventDate}</dd>
             </div>
           </div>
-          <div className="flex gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+          <div className="flex gap-2.5">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
             <div>
-              <dt className="font-semibold text-brand-900">Location</dt>
-              <dd className="text-stone-600">{booking.location}</dd>
+              <dt className={dtClass}>Location</dt>
+              <dd className="mt-0.5 text-sm text-ink-2">{booking.location}</dd>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Users className="h-4 w-4 shrink-0 text-brand-700" aria-hidden />
+          <div className="flex gap-2.5">
+            <Users className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
             <div>
-              <dt className="font-semibold text-brand-900">Guests</dt>
-              <dd className="text-stone-600">{booking.guests}</dd>
+              <dt className={dtClass}>Guests</dt>
+              <dd className="mt-0.5 text-sm text-ink-2">{booking.guests}</dd>
             </div>
           </div>
           <div>
-            <dt className="font-semibold text-brand-900">Price per person</dt>
-            <dd className="text-stone-600">{formatBDT(booking.pricePerPerson)}</dd>
+            <dt className={dtClass}>Price per person</dt>
+            <dd className="mt-0.5 text-sm text-ink-2">{formatBDT(booking.pricePerPerson)}</dd>
           </div>
           <div>
-            <dt className="font-semibold text-brand-900">Total amount</dt>
-            <dd className="text-base font-bold text-brand-900">{formatBDT(booking.totalAmount)}</dd>
+            <dt className={dtClass}>Total amount</dt>
+            <dd className="mt-0.5 text-base font-medium tabular-nums text-ink">{formatBDT(booking.totalAmount)}</dd>
           </div>
           {booking.customer && (
             <div>
-              <dt className="font-semibold text-brand-900">Customer</dt>
-              <dd className="text-stone-600">{booking.customer.name} ({booking.customer.email})</dd>
+              <dt className={dtClass}>Customer</dt>
+              <dd className="mt-0.5 text-sm text-ink-2">
+                {booking.customer.name} ({booking.customer.email})
+              </dd>
             </div>
           )}
           {booking.manager && (
             <div>
-              <dt className="font-semibold text-brand-900">Catering by</dt>
-              <dd className="text-stone-600">{booking.manager.businessName ?? booking.manager.name}</dd>
+              <dt className={dtClass}>Catering by</dt>
+              <dd className="mt-0.5 text-sm text-ink-2">{booking.manager.businessName ?? booking.manager.name}</dd>
             </div>
           )}
         </dl>
 
+        <BookingStepper booking={booking} />
+
         {booking.specialInstructions && (
-          <div className="mt-5 rounded-xl bg-cream p-4 text-sm">
-            <p className="font-semibold text-brand-900">Special instructions</p>
-            <p className="mt-1 text-stone-600">{booking.specialInstructions}</p>
+          <div className="mt-6 rounded-sm bg-surface-2 p-4 text-sm">
+            <p className="font-medium text-ink">Special instructions</p>
+            <p className="mt-1 text-ink-2">{booking.specialInstructions}</p>
           </div>
         )}
 
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-        {notice && <p role="status" className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{notice}</p>}
+        {error && (
+          <p role="alert" className="mt-5 rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="mt-5 rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive">
+            {notice}
+          </p>
+        )}
 
         <div className="mt-6 flex flex-wrap gap-2">
           {variant === "customer" && booking.status === "pending" && (
@@ -181,7 +206,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               type="button"
               disabled={pending}
               onClick={() => act(`/bookings/${booking.id}/cancel`, undefined, "Cancel this booking request?")}
-              className="rounded-full border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+              className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
             >
               Cancel Request
             </button>
@@ -200,7 +225,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                 type="button"
                 disabled={pending}
                 onClick={() => act(`/bookings/${booking.id}/reject`, undefined, "Reject this booking request?")}
-                className="rounded-full border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
+                className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
               >
                 Reject
               </button>
@@ -225,7 +250,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
         </div>
 
         {canPay && (
-          <div className="mt-6">
+          <div className="mt-6 border-t border-line pt-5">
             <button
               type="button"
               disabled={pending}
@@ -234,29 +259,30 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
             >
               {pending ? "Redirecting to payment…" : `Pay ${formatBDT(booking.totalAmount)} Now`}
             </button>
-            <p className="mt-2 text-sm text-stone-500">
+            <p className="mt-2 text-sm text-muted">
               Your event is completed. Pay the full amount securely — payment opens only after completion.
             </p>
           </div>
         )}
         {booking.status === "completed" && booking.paymentStatus === "paid" && (
-          <p className="mt-4 text-sm font-medium text-emerald-700">This booking has been paid in full.</p>
+          <p className="mt-4 text-sm font-medium text-st-paid">This booking has been paid in full.</p>
         )}
       </section>
 
-      <section className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 font-bold text-brand-900">
-          <UtensilsCrossed className="h-5 w-5 text-brand-700" aria-hidden /> Included Menu Items
+      <section className="rounded-lg border border-line bg-surface p-6">
+        <Eyebrow>Included menu</Eyebrow>
+        <h2 className="mt-2 flex items-center gap-2 text-base font-medium text-ink">
+          <UtensilsCrossed className="h-5 w-5 text-accent" aria-hidden /> Menu items in this booking
         </h2>
         {booking.menuItems.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-500">No menu snapshot stored for this booking.</p>
+          <p className="mt-3 text-sm text-muted">No menu snapshot stored for this booking.</p>
         ) : (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {booking.menuItems.map((item) => (
-              <li key={item.name} className="rounded-xl bg-cream p-4 text-sm">
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-800">{item.foodCategory}</span>
-                <p className="mt-2 font-semibold text-brand-900">{item.name}</p>
-                {item.description && <p className="mt-1 text-stone-600">{item.description}</p>}
+              <li key={item.name} className="rounded-sm border border-line bg-canvas p-4 text-sm">
+                <span className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">{item.foodCategory}</span>
+                <p className="mt-1.5 font-medium text-ink">{item.name}</p>
+                {item.description && <p className="mt-1 text-ink-2">{item.description}</p>}
               </li>
             ))}
           </ul>
@@ -264,42 +290,52 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
       </section>
 
       {variant === "customer" && booking.status === "completed" && (
-        <section className="rounded-2xl border border-brand-900/10 bg-white p-6 shadow-sm">
-          <h2 className="font-bold text-brand-900">Your Review</h2>
+        <section className="rounded-lg border border-line bg-surface p-6">
+          <Eyebrow>Your review</Eyebrow>
+          <h2 className="mt-2 text-base font-medium text-ink">How was the event?</h2>
           {review ? (
             <div className="mt-3">
-              <p className="text-amber-500" aria-label={`Rated ${review.rating} out of 5`}>
-                {"★".repeat(review.rating)}
-                <span className="text-stone-300">{"★".repeat(5 - review.rating)}</span>
+              <p className="flex gap-0.5" aria-label={`Rated ${review.rating} out of 5`}>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    aria-hidden
+                    className={cn("h-4 w-4", i < review.rating ? "fill-saffron text-saffron" : "text-line")}
+                  />
+                ))}
               </p>
-              {review.comment && <p className="mt-2 text-sm leading-relaxed text-stone-600">{review.comment}</p>}
-              <p className="mt-2 text-xs text-stone-400">Thanks for sharing your experience.</p>
+              {review.comment && <p className="mt-2 text-sm leading-relaxed text-ink-2">{review.comment}</p>}
+              <p className="mt-2 text-xs text-muted">Thanks for sharing your experience.</p>
             </div>
           ) : (
             <form onSubmit={submitReview} className="mt-4 space-y-4">
               <div>
-                <label htmlFor="review-rating" className="mb-1 block text-sm font-medium text-stone-700">Rating</label>
+                <label htmlFor="review-rating" className={labelClass}>
+                  Rating
+                </label>
                 <select
                   id="review-rating"
                   value={rating}
                   onChange={(e) => setRating(Number(e.target.value))}
-                  className="w-40 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                  className={cn(inputClass, "w-44")}
                 >
                   {[5, 4, 3, 2, 1].map((value) => (
-                    <option key={value} value={value}>{value} star{value === 1 ? "" : "s"}</option>
+                    <option key={value} value={value}>
+                      {value} star{value === 1 ? "" : "s"}
+                    </option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="review-comment" className="mb-1 block text-sm font-medium text-stone-700">
-                  Comment <span className="font-normal text-stone-400">(optional)</span>
+                <label htmlFor="review-comment" className={labelClass}>
+                  Comment <span className="font-normal normal-case tracking-normal">(optional)</span>
                 </label>
                 <textarea
                   id="review-comment"
                   rows={3}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
+                  className={textareaClass}
                   placeholder="How was the food and service?"
                 />
               </div>

@@ -6,10 +6,8 @@ import { useRouter } from "next/navigation";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
 import { clearAccessTokenCache } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
+import { AuthShell, GoogleIcon, authErrorClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
 import { cn } from "@/lib/utils";
-
-const inputClass =
-  "w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,39 +56,67 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md px-4 py-16 sm:px-6">
-      <h1 className="text-2xl font-bold tracking-tight text-brand-900">Welcome back</h1>
-      <p className="mt-2 text-sm text-stone-600">Login to manage your bookings and events.</p>
-
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+    <AuthShell
+      eyebrow="Log in"
+      title="Welcome back"
+      description="Login to manage your bookings and events."
+      imageSrc="https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=1400&auto=format&fit=crop"
+      imageAlt="Catering teams preparing a buffet for an event"
+    >
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium text-stone-700">Email</label>
-          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+          <label htmlFor="email" className={authLabelClass}>
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={authInputClass}
+          />
         </div>
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium text-stone-700">Password</label>
-          <input id="password" type="password" required minLength={8} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+          <label htmlFor="password" className={authLabelClass}>
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={authInputClass}
+          />
         </div>
         {error && (
-          <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+          <p role="alert" className={authErrorClass}>
+            {error}
+          </p>
         )}
-        <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "w-full")}>
+        <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "w-full disabled:opacity-50")}>
           {pending ? "Signing in…" : "Login"}
         </button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-stone-400">
-        <span className="h-px flex-1 bg-stone-200" /> or <span className="h-px flex-1 bg-stone-200" />
+      <div className="my-6 flex items-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted">
+        <span className="h-px flex-1 bg-line" aria-hidden /> or <span className="h-px flex-1 bg-line" aria-hidden />
       </div>
 
       <button type="button" onClick={handleGoogle} className={cn(buttonVariants.secondary, "w-full")}>
-        Continue with Google
+        <GoogleIcon className="h-4 w-4" /> Continue with Google
       </button>
 
-      <p className="mt-6 text-center text-sm text-stone-600">
+      <p className="mt-6 text-sm text-ink-2">
         New to CaterPro?{" "}
-        <Link href="/register" className="font-semibold text-brand-700 hover:underline">Create an account</Link>
+        <Link href="/register" className="font-medium text-accent underline-offset-4 hover:underline">
+          Create an account
+        </Link>
       </p>
-    </section>
+    </AuthShell>
   );
 }
