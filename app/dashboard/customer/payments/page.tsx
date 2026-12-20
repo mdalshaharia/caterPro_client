@@ -44,7 +44,7 @@ export default function CustomerPaymentsPage() {
                   {payment.packageName ?? "Catering booking"}
                 </Link>
                 <p className="mt-1 text-sm text-stone-600">
-                  {formatBDT(payment.amount)} · {payment.method ?? "sslcommerz"} · Tran {payment.tranId}
+                  {formatBDT(payment.amount)} · {payment.method ?? "stripe"} · Tran {payment.tranId}
                   {payment.paidAt ? ` · Paid ${new Date(payment.paidAt).toLocaleDateString()}` : ""}
                 </p>
               </div>

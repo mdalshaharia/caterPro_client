@@ -93,7 +93,7 @@ export default function ManagerPaymentsPage() {
                 </Link>
                 <p className="text-sm text-stone-600">
                   {payment.customer ? `${payment.customer.name} · ` : ""}
-                  {formatBDT(payment.amount)} · {payment.method ?? "sslcommerz"} · Tran {payment.tranId}
+                  {formatBDT(payment.amount)} · {payment.method ?? "stripe"} · Tran {payment.tranId}
                 </p>
               </div>
               <PaymentStatusBadge status={payment.status} />

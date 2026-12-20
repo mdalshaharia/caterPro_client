@@ -74,7 +74,7 @@ export default function AdminTransactionsPage() {
                 <p className="text-sm text-stone-600">
                   {payment.customer ? `${payment.customer.name} · ` : ""}
                   {payment.manager?.businessName ?? payment.manager?.name ?? ""} · {formatBDT(payment.amount)} ·{" "}
-                  {payment.method ?? "sslcommerz"} · Tran {payment.tranId}
+                  {payment.method ?? "stripe"} · Tran {payment.tranId}
                 </p>
               </div>
               <PaymentStatusBadge status={payment.status} />
