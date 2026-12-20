@@ -15,7 +15,8 @@
   /* Ink */
   --ink: #1e1a16;
   --ink-2: #4a433a;
-  --muted: #7c7365;
+  /* §10 contrast ≥4.5:1 verified: 5.0 on --bg, 5.4 on --surface, 4.6 on --surface-2. */
+  --muted: #6e6557;
 
   /* Brand */
   --accent: #523D2D;

@@ -28,7 +28,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const ACCENT = "#523d2d";
 const INK_2 = "#4a433a";
-const MUTED = "#7c7365";
+const MUTED = "#6e6557"; // matches --muted token (§10 contrast-verified)
 const LINE = "#ddd4c3";
 const TOOLTIP_STYLE = {
   backgroundColor: "#fbf8f2",
