@@ -23,6 +23,55 @@ interface ChatMessage {
   failed?: boolean;
 }
 
+/**
+ * Minimal safe rich-text for assistant replies: renders **bold**, *italic*,
+ * `code`, and `* ` bullet lines as React nodes (text is never injected as HTML).
+ */
+function renderInline(text: string) {
+  return text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`)/g).map((part, i) => {
+    if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={i} className="font-semibold text-ink">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
+      return <em key={i}>{part.slice(1, -1)}</em>;
+    }
+    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code key={i} className="rounded-sm bg-surface-2 px-1 py-px font-mono text-[12px] text-ink">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function MessageBody({ content }: { content: string }) {
+  const lines = content.split("\n").filter((line) => line.trim() !== "");
+  return (
+    <div className="space-y-2">
+      {lines.map((line, i) => {
+        const bullet = line.match(/^\s*[*-]\s+(.*)$/);
+        if (bullet) {
+          return (
+            <p key={i} className="flex gap-1.5">
+              <span aria-hidden className="shrink-0 text-accent">
+                •
+              </span>
+              <span>{renderInline(bullet[1])}</span>
+            </p>
+          );
+        }
+        return <p key={i}>{renderInline(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 const GREETING: ChatMessage = {
   role: "assistant",
   content:
@@ -161,7 +210,11 @@ export function AssistantChat() {
                       : "border border-line bg-surface text-ink-2",
                   )}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {msg.role === "assistant" ? (
+                    <MessageBody content={msg.content} />
+                  ) : (
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  )}
                   {msg.packages && msg.packages.length > 0 && (
                     <div className="mt-3 space-y-2">
                       {msg.packages.map((pkg) => (
