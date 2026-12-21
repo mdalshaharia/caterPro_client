@@ -232,7 +232,7 @@ export default function AdminPackagesPage() {
       <ConfirmDialog
         open={toDelete !== null}
         title={toDelete ? `Remove “${toDelete.name}”?` : "Remove package"}
-        description="Packages with bookings will be deactivated instead of deleted."
+        description="Remove inappropriate or misleading packages from the platform. Packages with bookings will be deactivated instead of deleted so booking history stays intact."
         confirmLabel="Remove package"
         danger
         busy={busy}
