@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Category } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -63,19 +64,20 @@ export default function AdminCategoriesPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     const payload = { name: name.trim(), description: description.trim() || null, image: image.trim() || null };
+    const wasEditing = Boolean(editingId);
     try {
       if (editingId) {
         await apiFetch(`/categories/${editingId}`, { method: "PUT", body: JSON.stringify(payload) });
       } else {
         await apiFetch("/categories", { method: "POST", body: JSON.stringify(payload) });
       }
+      toast.success(wasEditing ? "Category updated." : "Category added.");
       resetForm();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save category.");
+      toast.error(err instanceof Error ? err.message : "Could not save category.");
     } finally {
       setPending(false);
     }
@@ -84,13 +86,13 @@ export default function AdminCategoriesPage() {
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
-    setError(null);
     try {
       await apiFetch(`/categories/${toDelete.id}`, { method: "DELETE" });
+      toast.success("Category deactivated.");
       setToDelete(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete category.");
+      toast.error(err instanceof Error ? err.message : "Could not delete category.");
     } finally {
       setBusy(false);
     }
@@ -99,6 +101,11 @@ export default function AdminCategoriesPage() {
   return (
     <section>
       <h1 className="text-xl font-medium tracking-tight text-ink">Catering Categories</h1>
+      {error && (
+        <p role="alert" className={`mt-4 ${errorClass}`}>
+          {error}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5 rounded-lg border border-line bg-surface p-6 shadow-1">
         <h2 className="text-base font-medium text-ink">{editingId ? "Edit Category" : "Add Category"}</h2>
@@ -122,11 +129,6 @@ export default function AdminCategoriesPage() {
           </label>
           <textarea id="cat-description" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={textareaClass} />
         </div>
-        {error && (
-          <p role="alert" className={errorClass}>
-            {error}
-          </p>
-        )}
         <div className="flex gap-2">
           <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
             {pending ? "Saving…" : editingId ? "Save changes" : "Add category"}

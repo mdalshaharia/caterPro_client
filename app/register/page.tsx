@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
+import { toast } from "sonner";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
 import { clearAccessTokenCache } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
-import { AuthShell, GoogleIcon, authErrorClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { AuthShell, GoogleIcon, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { useAuthErrorToast } from "@/components/auth/useAuthErrorToast";
 import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
@@ -16,14 +18,13 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [image, setImage] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  useAuthErrorToast();
 
   const passwordOk = password.length >= 8;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const { data, error: authError } = await authClient.signUp.email({
@@ -33,15 +34,16 @@ export default function RegisterPage() {
         image: image.trim() || undefined,
       });
       if (authError) {
-        setError(authError.message ?? "Could not create your account");
+        toast.error(authError.message ?? "Could not create your account");
         return;
       }
       clearAccessTokenCache();
+      toast.success("Account created. Welcome to CaterPro!");
       const role = (data?.user as unknown as SessionUser | undefined)?.role;
       router.push(dashboardPathForRole(role));
       router.refresh();
     } catch {
-      setError(
+      toast.error(
         "Could not reach the server. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
       );
     } finally {
@@ -50,15 +52,15 @@ export default function RegisterPage() {
   }
 
   async function handleGoogle() {
-    setError(null);
     try {
-      await authClient.signIn.social({
+      const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
         errorCallbackURL: `${window.location.origin}/register?error=google`,
       });
+      if (error) toast.error(error.message ?? "Google sign-in could not be started.");
     } catch {
-      setError(
+      toast.error(
         "Could not reach the server to start Google sign-in. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
       );
     }
@@ -144,11 +146,6 @@ export default function RegisterPage() {
             At least 8 characters
           </p>
         </div>
-        {error && (
-          <p role="alert" className={authErrorClass}>
-            {error}
-          </p>
-        )}
         <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "w-full disabled:opacity-50")}>
           {pending ? "Creating account…" : "Register"}
         </button>

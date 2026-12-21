@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Booking, BookingStatus } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
@@ -23,14 +24,12 @@ const SECTIONS: { status: BookingStatus; title: string }[] = [
 ];
 
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
 
 export default function ManagerEventsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [toComplete, setToComplete] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,29 +57,25 @@ export default function ManagerEventsPage() {
       setToComplete(booking);
       return;
     }
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/bookings/${booking.id}/status`, { method: "PATCH", body: JSON.stringify({ status: next.status }) });
-      setNotice("Event status updated.");
+      toast.success("Event status updated.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update event status.");
+      toast.error(err instanceof Error ? err.message : "Could not update event status.");
     }
   }
 
   async function confirmComplete() {
     if (!toComplete) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/bookings/${toComplete.id}/status`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) });
-      setNotice("Event marked completed — the customer can now pay.");
+      toast.success("Event marked completed — the customer can now pay.");
       setToComplete(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update event status.");
+      toast.error(err instanceof Error ? err.message : "Could not update event status.");
     } finally {
       setBusy(false);
     }
@@ -92,11 +87,6 @@ export default function ManagerEventsPage() {
       {error && (
         <p role="alert" className={`mt-4 ${errorClass}`}>
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
         </p>
       )}
 

@@ -3,36 +3,38 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
 import { clearAccessTokenCache } from "@/lib/api";
 import { buttonVariants } from "@/components/ui/button";
-import { AuthShell, GoogleIcon, authErrorClass, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { AuthShell, GoogleIcon, authInputClass, authLabelClass } from "@/components/auth/AuthShell";
+import { useAuthErrorToast } from "@/components/auth/useAuthErrorToast";
 import { cn } from "@/lib/utils";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  useAuthErrorToast();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
     setPending(true);
     try {
       const { data, error: authError } = await authClient.signIn.email({ email, password });
       if (authError) {
-        setError(authError.message ?? "Invalid email or password");
+        toast.error(authError.message ?? "Invalid email or password");
         return;
       }
       clearAccessTokenCache();
-      const role = (data?.user as unknown as SessionUser | undefined)?.role;
+      const user = data?.user as unknown as SessionUser | undefined;
+      toast.success(user?.name ? `Welcome back, ${user.name}.` : "Logged in successfully.");
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next && next.startsWith("/") ? next : dashboardPathForRole(role));
+      router.push(next && next.startsWith("/") ? next : dashboardPathForRole(user?.role));
       router.refresh();
     } catch {
-      setError(
+      toast.error(
         "Could not reach the server. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
       );
     } finally {
@@ -41,15 +43,15 @@ export default function LoginPage() {
   }
 
   async function handleGoogle() {
-    setError(null);
     try {
-      await authClient.signIn.social({
+      const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
         errorCallbackURL: `${window.location.origin}/login?error=google`,
       });
+      if (error) toast.error(error.message ?? "Google sign-in could not be started.");
     } catch {
-      setError(
+      toast.error(
         "Could not reach the server to start Google sign-in. Make sure the API server is running (port 5000) and open this site via http://localhost:3000.",
       );
     }
@@ -93,11 +95,6 @@ export default function LoginPage() {
             className={authInputClass}
           />
         </div>
-        {error && (
-          <p role="alert" className={authErrorClass}>
-            {error}
-          </p>
-        )}
         <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "w-full disabled:opacity-50")}>
           {pending ? "Signing in…" : "Login"}
         </button>

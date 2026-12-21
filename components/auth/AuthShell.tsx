@@ -79,5 +79,3 @@ export function AuthShell({
 export const authInputClass =
   "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
 export const authLabelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
-export const authErrorClass =
-  "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";

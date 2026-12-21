@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { SessionUser } from "@/lib/auth-client";
+import { buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +14,8 @@ const inputClass =
 const roleSelectClass =
   "h-9 rounded-sm border border-line bg-surface px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent";
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
+const dtClass = "text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 
 type PendingRole = { customer: SessionUser; role: string };
 
@@ -21,9 +24,9 @@ export default function AdminCustomersPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [pendingRole, setPendingRole] = useState<PendingRole | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,18 +58,16 @@ export default function AdminCustomersPage() {
     if (!pendingRole) return;
     const { customer, role } = pendingRole;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/admin/users/${customer.id}/role`, {
         method: "PATCH",
         body: JSON.stringify({ role }),
       });
-      setNotice(`${customer.name} is now a ${role}.`);
+      toast.success(`${customer.name} is now a ${role}.`);
       setPendingRole(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not change role.");
+      toast.error(err instanceof Error ? err.message : "Could not change role.");
       setPendingRole(null);
     } finally {
       setBusy(false);
@@ -95,11 +96,6 @@ export default function AdminCustomersPage() {
           {error}
         </p>
       )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
-        </p>
-      )}
 
       {loading ? (
         <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading customers" />
@@ -109,7 +105,9 @@ export default function AdminCustomersPage() {
         </p>
       ) : (
         <div className="mt-6 space-y-3">
-          {customers.map((customer) => (
+          {customers.map((customer) => {
+            const expanded = expandedId === customer.id;
+            return (
             <article key={customer.id} className={`flex flex-wrap items-center gap-4 ${cardClass}`}>
               {customer.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -127,6 +125,15 @@ export default function AdminCustomersPage() {
                   {customer.createdAt ? ` · Joined ${new Date(customer.createdAt).toLocaleDateString()}` : ""}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setExpandedId(expanded ? null : customer.id)}
+                aria-expanded={expanded}
+                className={cn(buttonVariants.ghost, "px-2 text-xs")}
+              >
+                Details
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} aria-hidden />
+              </button>
               <label className="flex items-center gap-2 text-sm text-ink-2">
                 Role
                 <select
@@ -142,8 +149,42 @@ export default function AdminCustomersPage() {
                   <option value="admin">Admin</option>
                 </select>
               </label>
+              {expanded && (
+                <div className="w-full border-t border-line pt-3">
+                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className={dtClass}>Full name</dt>
+                      <dd className="mt-0.5 text-ink-2">{customer.name}</dd>
+                    </div>
+                    <div>
+                      <dt className={dtClass}>Email</dt>
+                      <dd className="mt-0.5 break-all text-ink-2">{customer.email}</dd>
+                    </div>
+                    <div>
+                      <dt className={dtClass}>Contact number</dt>
+                      <dd className="mt-0.5 text-ink-2">{customer.phone ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className={dtClass}>Address</dt>
+                      <dd className="mt-0.5 text-ink-2">{customer.address ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className={dtClass}>Role</dt>
+                      <dd className="mt-0.5 capitalize text-ink-2">{customer.role}</dd>
+                    </div>
+                    <div>
+                      <dt className={dtClass}>Status</dt>
+                      <dd className="mt-0.5 text-ink-2">
+                        {(customer.isActive ?? true) ? "Active" : "Deactivated"}
+                        {customer.createdAt ? ` · Joined ${new Date(customer.createdAt).toLocaleDateString()}` : ""}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 

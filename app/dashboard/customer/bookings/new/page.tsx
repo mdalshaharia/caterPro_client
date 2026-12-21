@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Booking, CateringPackage } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -60,7 +61,6 @@ export default function NewBookingPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!pkg) return;
-    setError(null);
     setPending(true);
     try {
       const data = await apiFetch<{ booking: Booking }>("/bookings", {
@@ -74,10 +74,11 @@ export default function NewBookingPage() {
           specialInstructions: specialInstructions.trim() || null,
         }),
       });
+      toast.success("Booking request submitted.");
       router.push(`/dashboard/customer/bookings/${data.booking.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit your booking request.");
+      toast.error(err instanceof Error ? err.message : "Could not submit your booking request.");
       setPending(false);
     }
   }
@@ -207,12 +208,6 @@ export default function NewBookingPage() {
             placeholder="Anything the catering team should know?"
           />
         </div>
-
-        {error && (
-          <p role="alert" className="mt-5 rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed">
-            {error}
-          </p>
-        )}
 
         <button
           type="submit"

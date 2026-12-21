@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Booking } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
@@ -10,14 +11,12 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn, formatBDT } from "@/lib/utils";
 
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
 
 export default function CustomerBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [toCancel, setToCancel] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,15 +40,13 @@ export default function CustomerBookingsPage() {
   async function confirmCancel() {
     if (!toCancel) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/bookings/${toCancel.id}/cancel`, { method: "PATCH" });
-      setNotice("Booking request cancelled.");
+      toast.success("Booking request cancelled.");
       setToCancel(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel this booking.");
+      toast.error(err instanceof Error ? err.message : "Could not cancel this booking.");
     } finally {
       setBusy(false);
     }
@@ -61,11 +58,6 @@ export default function CustomerBookingsPage() {
       {error && (
         <p role="alert" className={`mt-4 ${errorClass}`}>
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
         </p>
       )}
 

@@ -1,28 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** Newsletter signup (UI only per PRD) with inline confirmation feedback. */
+/** Newsletter signup (UI only per PRD) with toast confirmation feedback. */
 export function NewsletterForm() {
-  const [done, setDone] = useState(false);
-
-  if (done) {
-    return (
-      <p role="status" className="mt-4 rounded-sm border border-white/10 bg-white/5 px-4 py-3 text-sm text-accent-ink">
-        Thanks for subscribing — you will hear from us soon.
-      </p>
-    );
-  }
-
   return (
     <form
       className="mt-4 flex gap-2"
       aria-label="Newsletter signup"
       onSubmit={(e) => {
         e.preventDefault();
-        setDone(true);
+        const form = e.currentTarget;
+        toast.success("Thanks for subscribing — you will hear from us soon.");
+        form.reset();
       }}
     >
       <label htmlFor="newsletter-email" className="sr-only">Email address</label>

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { CateringPackage, Category } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -12,7 +14,6 @@ import { cn, formatBDT } from "@/lib/utils";
 const inputClass =
   "h-10 w-full rounded-sm border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
 
 interface AdminPackage extends CateringPackage {
@@ -27,8 +28,8 @@ export default function AdminPackagesPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<AdminPackage | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,32 +76,28 @@ export default function AdminPackagesPage() {
   }, [load]);
 
   async function toggleVisibility(pkg: AdminPackage) {
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/admin/packages/${pkg.id}/visibility`, {
         method: "PATCH",
         body: JSON.stringify({ isActive: !pkg.isActive }),
       });
-      setNotice(`${pkg.name} is now ${pkg.isActive ? "hidden from the public site" : "visible on the public site"}.`);
+      toast.success(`${pkg.name} is now ${pkg.isActive ? "hidden from the public site" : "visible on the public site"}.`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update visibility.");
+      toast.error(err instanceof Error ? err.message : "Could not update visibility.");
     }
   }
 
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const data = await apiFetch<{ message: string }>(`/packages/${toDelete.id}`, { method: "DELETE" });
-      setNotice(data.message);
+      toast.success(data.message);
       setToDelete(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove this package.");
+      toast.error(err instanceof Error ? err.message : "Could not remove this package.");
     } finally {
       setBusy(false);
     }
@@ -141,11 +138,6 @@ export default function AdminPackagesPage() {
           {error}
         </p>
       )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
-        </p>
-      )}
 
       {loading ? (
         <div className="mt-6 h-48 animate-pulse rounded-lg bg-surface-2" aria-label="Loading packages" />
@@ -156,7 +148,9 @@ export default function AdminPackagesPage() {
       ) : (
         <>
           <div className="mt-6 space-y-3">
-            {packages.map((pkg) => (
+            {packages.map((pkg) => {
+              const expanded = expandedId === pkg.id;
+              return (
               <article key={pkg.id} className={`flex flex-col gap-4 sm:flex-row ${cardClass}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={pkg.image} alt="" className="h-24 w-full rounded-sm object-cover sm:w-32" />
@@ -178,6 +172,18 @@ export default function AdminPackagesPage() {
                         View Public Page
                       </Link>
                     )}
+                    <Link href={`/dashboard/admin/packages/${pkg.id}/edit`} className={cn(buttonVariants.secondary, "px-3 text-xs")}>
+                      Edit Package
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expanded ? null : pkg.id)}
+                      aria-expanded={expanded}
+                      className={cn(buttonVariants.ghost, "px-3 text-xs")}
+                    >
+                      Menu ({pkg.menuItems.length})
+                      <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} aria-hidden />
+                    </button>
                     <button type="button" onClick={() => toggleVisibility(pkg)} className={cn(buttonVariants.ghost, "px-3 text-xs")}>
                       {pkg.isActive ? "Hide from Site" : "Make Visible"}
                     </button>
@@ -189,9 +195,25 @@ export default function AdminPackagesPage() {
                       Remove Package
                     </button>
                   </div>
+                  {expanded && (
+                    <ul className="mt-4 space-y-1.5 border-t border-line pt-3">
+                      {pkg.menuItems.length === 0 ? (
+                        <li className="text-sm text-muted">No menu items in this package.</li>
+                      ) : (
+                        pkg.menuItems.map((item, i) => (
+                          <li key={`${item.name}-${i}`} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                            <span className="font-medium text-ink">{item.name}</span>
+                            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{item.foodCategory}</span>
+                            {item.description && <span className="text-muted">— {item.description}</span>}
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  )}
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
           {totalPages > 1 && (
             <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Package pages">

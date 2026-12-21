@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { SessionUser } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,16 +11,16 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
+const dtClass = "text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 
 export default function AdminManagersPage() {
   const [managers, setManagers] = useState<SessionUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [toToggle, setToToggle] = useState<SessionUser | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -41,18 +43,16 @@ export default function AdminManagersPage() {
     if (!toToggle) return;
     const next = !(toToggle.isActive ?? true);
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/admin/users/${toToggle.id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ isActive: next }),
       });
-      setNotice(`${toToggle.name} ${next ? "activated" : "deactivated"}.`);
+      toast.success(`${toToggle.name} ${next ? "activated" : "deactivated"}.`);
       setToToggle(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update manager status.");
+      toast.error(err instanceof Error ? err.message : "Could not update manager status.");
     } finally {
       setBusy(false);
     }
@@ -67,11 +67,6 @@ export default function AdminManagersPage() {
       {error && (
         <p role="alert" className={`mt-4 ${errorClass}`}>
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
         </p>
       )}
 
@@ -106,6 +101,15 @@ export default function AdminManagersPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(expandedId === manager.id ? null : manager.id)}
+                    aria-expanded={expandedId === manager.id}
+                    className={cn(buttonVariants.ghost, "px-2 text-xs")}
+                  >
+                    Details
+                    <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expandedId === manager.id && "rotate-180")} aria-hidden />
+                  </button>
                   <Link href={`/dashboard/admin/packages?managerId=${manager.id}`} className={cn(buttonVariants.secondary, "px-3")}>
                     Packages
                   </Link>
@@ -123,6 +127,51 @@ export default function AdminManagersPage() {
                     {isActive ? "Deactivate" : "Activate"}
                   </button>
                 </div>
+                {expandedId === manager.id && (
+                  <div className="w-full border-t border-line pt-3">
+                    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                      <div>
+                        <dt className={dtClass}>Full name</dt>
+                        <dd className="mt-0.5 text-ink-2">{manager.name}</dd>
+                      </div>
+                      <div>
+                        <dt className={dtClass}>Email</dt>
+                        <dd className="mt-0.5 break-all text-ink-2">{manager.email}</dd>
+                      </div>
+                      <div>
+                        <dt className={dtClass}>Business name</dt>
+                        <dd className="mt-0.5 text-ink-2">{manager.businessName ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className={dtClass}>Contact number</dt>
+                        <dd className="mt-0.5 text-ink-2">{manager.phone ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className={dtClass}>Address</dt>
+                        <dd className="mt-0.5 text-ink-2">{manager.address ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className={dtClass}>Status</dt>
+                        <dd className="mt-0.5 text-ink-2">
+                          {(manager.isActive ?? true) ? "Active" : "Deactivated"}
+                          {manager.createdAt ? ` · Joined ${new Date(manager.createdAt).toLocaleDateString()}` : ""}
+                        </dd>
+                      </div>
+                      {manager.businessDescription && (
+                        <div className="sm:col-span-2">
+                          <dt className={dtClass}>Business description</dt>
+                          <dd className="mt-0.5 leading-relaxed text-ink-2">{manager.businessDescription}</dd>
+                        </div>
+                      )}
+                      {manager.businessImage && (
+                        <div className="sm:col-span-2">
+                          <dt className={dtClass}>Business image</dt>
+                          <dd className="mt-0.5 break-all font-mono text-[12px] text-ink-2">{manager.businessImage}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
               </article>
             );
           })}

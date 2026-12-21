@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { SessionUser } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,12 +14,10 @@ const textareaClass =
   "w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent";
 const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 
 export function ProfileForm() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -30,8 +29,6 @@ export function ProfileForm() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!user) return;
-    setError(null);
-    setSaved(false);
     setPending(true);
     const form = new FormData(e.currentTarget);
     const payload: Record<string, string | null> = {
@@ -51,9 +48,9 @@ export function ProfileForm() {
         body: JSON.stringify(payload),
       });
       setUser(data.user);
-      setSaved(true);
+      toast.success("Profile updated.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update profile");
+      toast.error(err instanceof Error ? err.message : "Could not update profile");
     } finally {
       setPending(false);
     }
@@ -129,17 +126,6 @@ export function ProfileForm() {
             <input id="businessImage" name="businessImage" type="url" defaultValue={user.businessImage ?? ""} className={inputClass} placeholder="https://…" />
           </div>
         </div>
-      )}
-
-      {error && (
-        <p role="alert" className={errorClass}>
-          {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className={noticeClass}>
-          Profile updated.
-        </p>
       )}
 
       <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>

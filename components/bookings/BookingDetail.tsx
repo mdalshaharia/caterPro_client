@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Loader2, MapPin, Star, Users, UtensilsCrossed } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { Booking, Review } from "@/lib/types";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
@@ -27,7 +28,6 @@ const dtClass = "text-[10.5px] font-medium uppercase tracking-[0.18em] text-mute
 export function BookingDetail({ bookingId, variant }: { bookingId: string; variant: "customer" | "manager" | "admin" }) {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [rating, setRating] = useState(5);
@@ -58,17 +58,15 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   async function submitReview(e: React.FormEvent) {
     e.preventDefault();
     setReviewPending(true);
-    setError(null);
-    setNotice(null);
     try {
       const data = await apiFetch<{ review: Review }>("/reviews", {
         method: "POST",
         body: JSON.stringify({ bookingId, rating, comment: comment.trim() || null }),
       });
       setReview(data.review);
-      setNotice("Thank you — your review has been published.");
+      toast.success("Thank you — your review has been published.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit your review.");
+      toast.error(err instanceof Error ? err.message : "Could not submit your review.");
     } finally {
       setReviewPending(false);
     }
@@ -81,17 +79,15 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
 
   async function runAction(path: string, body?: unknown) {
     setPending(true);
-    setError(null);
-    setNotice(null);
     try {
       const data = await apiFetch<{ booking: Booking }>(path, {
         method: "PATCH",
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       setBooking(data.booking);
-      setNotice("Booking updated.");
+      toast.success("Booking updated.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update this booking.");
+      toast.error(err instanceof Error ? err.message : "Could not update this booking.");
     } finally {
       setPending(false);
     }
@@ -130,13 +126,11 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   async function handlePay() {
     setPending(true);
     setRedirecting(true);
-    setError(null);
-    setNotice(null);
     try {
       const data = await apiFetch<{ gatewayUrl: string }>(`/payments/initiate/${bookingId}`, { method: "POST" });
       window.location.href = data.gatewayUrl;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start payment. Please try again.");
+      toast.error(err instanceof Error ? err.message : "Could not start payment. Please try again.");
       setPending(false);
       setRedirecting(false);
     }
@@ -211,17 +205,6 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
           </div>
         )}
 
-        {error && (
-          <p role="alert" className="mt-5 rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed">
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="mt-5 rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive">
-            {notice}
-          </p>
-        )}
-
         <div className="mt-6 flex flex-wrap gap-2">
           {variant === "customer" && booking.status === "pending" && (
             <button
@@ -238,6 +221,26 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               Cancel Request
             </button>
           )}
+          {variant === "admin" &&
+            (booking.status === "pending" ||
+              booking.status === "confirmed" ||
+              booking.status === "preparation" ||
+              booking.status === "in_progress") && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  act(`/admin/bookings/${booking.id}/cancel`, undefined, {
+                    title: "Cancel this booking (admin)?",
+                    description: "The customer will be notified. Completed or paid bookings cannot be cancelled.",
+                    confirmLabel: "Cancel booking",
+                  })
+                }
+                className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
+              >
+                Cancel Booking (Admin)
+              </button>
+            )}
           {variant === "manager" && booking.status === "pending" && (
             <>
               <button

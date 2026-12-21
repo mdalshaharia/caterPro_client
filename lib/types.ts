@@ -94,12 +94,36 @@ export interface Payment {
   method: string | null;
   status: PaymentStatus;
   paidAt: string | null;
+  refundId?: string | null;
+  refundedAt?: string | null;
   packageName?: string | null;
   eventDate?: string | null;
   customer?: BookingCustomer | null;
   manager?: BookingCustomer | null;
   createdAt: string | null;
   updatedAt: string | null;
+}
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: "booking_confirmed" | "booking_rejected" | "booking_cancelled" | "payment_paid" | "payment_refunded" | string;
+  title: string;
+  body: string | null;
+  bookingId: string | null;
+  read: boolean;
+  createdAt: string | null;
+}
+
+export interface AwaitingPaymentBooking {
+  id: string;
+  packageName: string;
+  eventType: string;
+  eventDate: string;
+  totalAmount: number;
+  paymentStatus: PaymentStatus;
+  customer: { id: string; name: string; email: string } | null;
+  manager: { id: string; name: string; businessName: string | null } | null;
 }
 
 export interface MonthlyRevenueRow {

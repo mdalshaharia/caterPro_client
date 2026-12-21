@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,21 +14,20 @@ const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0
 
 /**
  * Contact form (UI only per PRD — there is no contact-message backend in scope).
- * Submission shows an in-page confirmation instead of navigating away.
+ * Submission shows a toast confirmation and resets the form.
  */
 export function ContactForm() {
-  const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSent(false);
+    const form = e.currentTarget;
     setPending(true);
     // Brief simulated send; swap for an API/email call if a backend is added later.
     window.setTimeout(() => {
       setPending(false);
-      setSent(true);
-      e.currentTarget.reset();
+      toast.success("Thanks for reaching out — we have received your message and will reply by email soon.");
+      form.reset();
     }, 500);
   }
 
@@ -73,11 +73,6 @@ export function ContactForm() {
           placeholder="How can we help?"
         />
       </div>
-      {sent && (
-        <p role="status" className="rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive">
-          Thanks for reaching out — we have received your message and will reply by email soon.
-        </p>
-      )}
       <button type="submit" disabled={pending} className={cn(buttonVariants.primary, "disabled:opacity-50")}>
         <Send className="h-4 w-4" aria-hidden /> {pending ? "Sending…" : "Send Message"}
       </button>

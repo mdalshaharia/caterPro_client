@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { CateringPackage, Category } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,7 +36,16 @@ function FormSection({ title, children }: { title: string; children: React.React
   );
 }
 
-export function PackageForm({ initial }: { initial?: CateringPackage }) {
+export function PackageForm({
+  initial,
+  redirectTo = "/dashboard/manager/packages",
+  eyebrowLabel,
+}: {
+  initial?: CateringPackage;
+  /** Where to return after save (manager list by default; admin passes its own). */
+  redirectTo?: string;
+  eyebrowLabel?: string;
+}) {
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -100,10 +110,11 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
       } else {
         await apiFetch("/packages", { method: "POST", body: JSON.stringify(payload) });
       }
-      router.push("/dashboard/manager/packages");
+      toast.success(initial ? "Package updated." : "Package created.");
+      router.push(redirectTo);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save package. Please check the form.");
+      toast.error(err instanceof Error ? err.message : "Could not save package. Please check the form.");
       setPending(false);
     }
   }
@@ -111,7 +122,7 @@ export function PackageForm({ initial }: { initial?: CateringPackage }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-7 rounded-lg border border-line bg-surface p-6 shadow-1">
       <div>
-        <Eyebrow>{initial ? "Manager · Edit package" : "Manager · New package"}</Eyebrow>
+        <Eyebrow>{eyebrowLabel ?? (initial ? "Manager · Edit package" : "Manager · New package")}</Eyebrow>
         <h1 className="mt-2 text-xl font-medium tracking-tight text-ink">{initial ? "Edit Package" : "Create Package"}</h1>
       </div>
 

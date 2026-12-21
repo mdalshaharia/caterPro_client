@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, UserRound, X } from "lucide-react";
+import { toast } from "sonner";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
 import { Logo } from "@/components/ui/Logo";
 import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
@@ -51,12 +52,21 @@ export function Navbar() {
   }, []);
 
   async function handleLogout() {
-    clearAccessTokenCache();
-    await authClient.signOut();
     setMenuOpen(false);
     setOpen(false);
-    router.push("/login");
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error(error.message ?? "Could not log out. Please try again.");
+        return;
+      }
+      clearAccessTokenCache();
+      toast.success("Logged out.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out. Please try again.");
+    }
   }
 
   function isActive(href: string) {

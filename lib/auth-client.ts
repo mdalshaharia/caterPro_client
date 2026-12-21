@@ -31,7 +31,7 @@ export function dashboardPathForRole(role?: string | null): string {
   }
 }
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 export const authClient = createAuthClient({
   // BetterAuth client expects the server origin; it appends /api/auth itself.

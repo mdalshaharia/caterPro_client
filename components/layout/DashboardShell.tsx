@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Bell,
   CalendarCheck2,
   CalendarRange,
   ClipboardList,
@@ -20,8 +21,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { authClient, type SessionUser } from "@/lib/auth-client";
-import { clearAccessTokenCache } from "@/lib/api";
+import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
+import { toast } from "sonner";
+import { apiFetch, clearAccessTokenCache } from "@/lib/api";
+import type { AppNotification } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +95,9 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
   const nav = navByRole(user);
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -99,11 +105,74 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     setDrawerOpen(false);
   }, [pathname]);
 
+  // Refresh the notification bell on mount and route changes.
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<{ notifications: AppNotification[]; unreadCount: number }>("/notifications/mine?limit=20")
+      .then((data) => {
+        if (cancelled) return;
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount);
+      })
+      .catch(() => {
+        /* bell is best-effort; the dashboard stays usable without it */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  // Escape closes the notifications dropdown.
+  useEffect(() => {
+    if (!bellOpen) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setBellOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [bellOpen]);
+
+  async function openNotification(notification: AppNotification) {
+    if (!notification.read) {
+      setNotifications((prev) => prev.map((n) => (n.id === notification.id ? { ...n, read: true } : n)));
+      setUnreadCount((count) => Math.max(0, count - 1));
+      try {
+        await apiFetch(`/notifications/${notification.id}/read`, { method: "PATCH" });
+      } catch {
+        /* keep optimistic local state */
+      }
+    }
+    setBellOpen(false);
+    if (notification.bookingId) {
+      router.push(`${dashboardPathForRole(user.role)}/bookings/${notification.bookingId}`);
+    }
+  }
+
+  async function markAllRead() {
+    try {
+      await apiFetch("/notifications/read-all", { method: "PATCH" });
+    } catch {
+      /* best-effort */
+    }
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setUnreadCount(0);
+  }
+
   async function handleLogout() {
-    clearAccessTokenCache();
-    await authClient.signOut();
-    router.push("/login");
-    router.refresh();
+    setDrawerOpen(false);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error(error.message ?? "Could not log out. Please try again.");
+        return;
+      }
+      clearAccessTokenCache();
+      toast.success("Logged out.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out. Please try again.");
+    }
   }
 
   const roleLabel = user.role === "admin" ? "Administrator" : user.role === "manager" ? "Catering Manager" : "Customer";
@@ -240,9 +309,86 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
               <span className="text-ink">{pageTitle}</span>
             </p>
           </div>
+          {/* Notifications bell (§Additional 4) */}
+          <div className="relative ml-auto">
+            <button
+              type="button"
+              onClick={() => setBellOpen((v) => !v)}
+              aria-expanded={bellOpen}
+              aria-haspopup="true"
+              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
+              className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Bell className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+              {unreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-st-failed px-1 text-[9px] font-semibold text-canvas">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+            {bellOpen && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close notifications"
+                  onClick={() => setBellOpen(false)}
+                  className="fixed inset-0 z-30 cursor-default"
+                />
+                <div
+                  role="menu"
+                  aria-label="Notifications"
+                  className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2.5rem)] overflow-hidden rounded-lg border border-line bg-surface shadow-2"
+                >
+                  <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+                    <p className="text-sm font-medium text-ink">Notifications</p>
+                    <button
+                      type="button"
+                      onClick={markAllRead}
+                      disabled={unreadCount === 0}
+                      className="text-xs font-medium text-accent underline-offset-4 hover:underline disabled:no-underline disabled:opacity-40"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-sm text-muted">No notifications yet.</p>
+                    ) : (
+                      notifications.map((notification) => (
+                        <button
+                          key={notification.id}
+                          type="button"
+                          onClick={() => openNotification(notification)}
+                          className="flex w-full gap-2.5 border-b border-line px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                        >
+                          <span
+                            aria-hidden
+                            className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", notification.read ? "bg-line" : "bg-accent")}
+                          />
+                          <span className="min-w-0">
+                            <span className={cn("block text-[13px] leading-snug", notification.read ? "font-normal text-ink-2" : "font-medium text-ink")}>
+                              {notification.title}
+                            </span>
+                            {notification.body && (
+                              <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-muted">{notification.body}</span>
+                            )}
+                            {notification.createdAt && (
+                              <span className="mt-1 block text-[11px] text-muted">
+                                {new Date(notification.createdAt).toLocaleString()}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
           <Link
             href={`${pathname.startsWith("/dashboard/admin") ? "/dashboard/admin" : pathname.startsWith("/dashboard/manager") ? "/dashboard/manager" : "/dashboard/customer"}/profile`}
-            className="ml-auto flex items-center gap-2.5 rounded-sm py-1 pl-1 pr-2 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex items-center gap-2.5 rounded-sm py-1 pl-1 pr-2 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             aria-label={`Profile (${user.name}, ${roleLabel})`}
           >
             <Avatar user={user} size="sm" />

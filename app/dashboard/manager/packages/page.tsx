@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import type { CateringPackage } from "@/lib/types";
 import { ButtonLink, buttonVariants } from "@/components/ui/button";
@@ -11,14 +12,12 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { cn, formatBDT } from "@/lib/utils";
 
 const errorClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-st-failed";
-const noticeClass = "rounded-sm border border-line bg-surface-2 px-4 py-3 text-sm text-olive";
 const cardClass = "rounded-lg border border-line bg-surface p-4 shadow-1";
 
 export default function ManagerPackagesPage() {
   const [packages, setPackages] = useState<CateringPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<CateringPackage | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -42,15 +41,13 @@ export default function ManagerPackagesPage() {
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const data = await apiFetch<{ message: string }>("/packages/" + toDelete.id, { method: "DELETE" });
-      setNotice(data.message);
+      toast.success(data.message);
       setToDelete(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete this package.");
+      toast.error(err instanceof Error ? err.message : "Could not delete this package.");
     } finally {
       setBusy(false);
     }
@@ -68,11 +65,6 @@ export default function ManagerPackagesPage() {
       {error && (
         <p role="alert" className={`mt-4 ${errorClass}`}>
           {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className={`mt-4 ${noticeClass}`}>
-          {notice}
         </p>
       )}
 

@@ -93,6 +93,18 @@ body {
   line-height: 1.65;
 }
 
+[data-sonner-toast] [data-icon] {
+  color: var(--accent);
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--olive);
+}
+
+[data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--st-failed);
+}
+
 ::selection {
   background: rgba(201, 162, 75, 0.35);
 }
