@@ -5,6 +5,8 @@ import { toast } from "sonner";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   google: "Google sign-in could not be completed. Please try again.",
+  account_not_linked: "An account with this email already exists. Please sign in with your email and password instead.",
+  access_denied: "Google sign-in was cancelled.",
 };
 
 export function useAuthErrorToast() {
