@@ -33,6 +33,9 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [reviewPending, setReviewPending] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [confirmReq, setConfirmReq] = useState<{
     title: string;
@@ -136,6 +139,40 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
     }
   }
 
+  async function submitReport(e: React.FormEvent) {
+    e.preventDefault();
+    const reason = reportReason.trim();
+    if (!reason) return;
+    setReportBusy(true);
+    try {
+      const data = await apiFetch<{ booking: Booking }>(`/bookings/${bookingId}/report`, {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      });
+      setBooking(data.booking);
+      setReportOpen(false);
+      setReportReason("");
+      toast.success("Report submitted. Our team will review this booking.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not submit your report.");
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
+  async function dismissReport() {
+    setReportBusy(true);
+    try {
+      const data = await apiFetch<{ booking: Booking }>(`/admin/bookings/${bookingId}/report/dismiss`, { method: "PATCH" });
+      setBooking(data.booking);
+      toast.success("Report dismissed.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not dismiss this report.");
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-line bg-surface p-6">
@@ -198,6 +235,29 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
 
         <BookingStepper booking={booking} />
 
+        {variant === "admin" && booking.reportedAt && (
+          <div className="mt-6 rounded-sm border border-line bg-surface-2 p-4 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-medium text-st-failed">Reported issue</p>
+                <p className="mt-1 text-ink-2">{booking.reportReason}</p>
+                <p className="mt-1 text-xs text-muted">
+                  Reported {new Date(booking.reportedAt).toLocaleString()}
+                  {booking.customer ? ` by ${booking.customer.name}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={reportBusy}
+                onClick={() => void dismissReport()}
+                className={cn(buttonVariants.secondary, "px-3 text-xs disabled:opacity-50")}
+              >
+                Dismiss Report
+              </button>
+            </div>
+          </div>
+        )}
+
         {booking.specialInstructions && (
           <div className="mt-6 rounded-sm bg-surface-2 p-4 text-sm">
             <p className="font-medium text-ink">Special instructions</p>
@@ -221,6 +281,25 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               Cancel Request
             </button>
           )}
+          {variant === "customer" && booking.reportedAt && (
+            <span className="self-center text-sm text-muted">
+              Issue reported {new Date(booking.reportedAt).toLocaleDateString()} — our team will review this booking.
+            </span>
+          )}
+          {variant === "customer" &&
+            !booking.reportedAt &&
+            booking.status !== "cancelled" &&
+            booking.status !== "rejected" && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => setReportOpen((v) => !v)}
+                aria-expanded={reportOpen}
+                className={buttonVariants.ghost}
+              >
+                Report an issue
+              </button>
+            )}
           {variant === "admin" &&
             (booking.status === "pending" ||
               booking.status === "confirmed" ||
@@ -289,6 +368,32 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
             </button>
           )}
         </div>
+
+        {variant === "customer" && reportOpen && !booking.reportedAt && (
+          <form onSubmit={submitReport} className="mt-4 rounded-sm border border-line bg-surface-2 p-4">
+            <label htmlFor="report-reason" className="text-sm font-medium text-ink">
+              What went wrong with this booking?
+            </label>
+            <textarea
+              id="report-reason"
+              required
+              rows={3}
+              maxLength={500}
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              placeholder="Describe the issue for the CaterPro team…"
+              className="mt-2 w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="submit" disabled={reportBusy || !reportReason.trim()} className={cn(buttonVariants.primary, "px-3 text-xs disabled:opacity-50")}>
+                {reportBusy ? "Submitting…" : "Submit Report"}
+              </button>
+              <button type="button" onClick={() => setReportOpen(false)} className={cn(buttonVariants.ghost, "px-3 text-xs")}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
 
         {canPay && (
           <div className="mt-6 border-t border-line pt-5">

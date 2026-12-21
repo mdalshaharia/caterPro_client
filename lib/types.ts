@@ -75,6 +75,9 @@ export interface Booking {
   specialInstructions: string | null;
   status: BookingStatus;
   paymentStatus: PaymentStatus;
+  reportedAt?: string | null;
+  reportReason?: string | null;
+  reportedBy?: string | null;
   menuItems: MenuItem[];
   customer?: BookingCustomer | null;
   manager?: BookingCustomer | null;

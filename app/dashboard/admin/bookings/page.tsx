@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import type { Booking } from "@/lib/types";
 import type { SessionUser } from "@/lib/auth-client";
 import { BookingStatusBadge, PaymentStatusBadge } from "@/components/bookings/BookingBadges";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { formatBDT } from "@/lib/utils";
 
 const inputClass =
@@ -25,6 +26,7 @@ export default function AdminBookingsPage() {
   const [paymentStatus, setPaymentStatus] = useState("");
   const [managerId, setManagerId] = useState("");
   const [date, setDate] = useState("");
+  const [reportedOnly, setReportedOnly] = useState(false);
   const [managers, setManagers] = useState<SessionUser[]>([]);
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export default function AdminBookingsPage() {
     if (paymentStatus) params.set("paymentStatus", paymentStatus);
     if (managerId) params.set("managerId", managerId);
     if (date) params.set("date", date);
+    if (reportedOnly) params.set("reported", "true");
     try {
       const data = await apiFetch<{ bookings: Booking[] }>(`/admin/bookings${params.toString() ? `?${params}` : ""}`);
       setBookings(data.bookings);
@@ -54,7 +57,7 @@ export default function AdminBookingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, paymentStatus, managerId, date]);
+  }, [search, status, paymentStatus, managerId, date, reportedOnly]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -65,7 +68,7 @@ export default function AdminBookingsPage() {
     <section>
       <h1 className="text-xl font-medium tracking-tight text-ink">All Bookings</h1>
 
-      <div className="mt-6 grid gap-3 rounded-lg border border-line bg-surface p-4 shadow-1 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-6 grid gap-3 rounded-lg border border-line bg-surface p-4 shadow-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by customer name" aria-label="Search bookings by customer name" className={inputClass} />
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by booking status" className={inputClass}>
           {STATUSES.map((s) => (
@@ -84,6 +87,10 @@ export default function AdminBookingsPage() {
           ))}
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Filter by event date" className={inputClass} />
+        <select value={reportedOnly ? "true" : ""} onChange={(e) => setReportedOnly(e.target.value === "true")} aria-label="Filter by reported issues" className={inputClass}>
+          <option value="">All bookings</option>
+          <option value="true">Reported only</option>
+        </select>
       </div>
 
       {error && (
@@ -115,6 +122,7 @@ export default function AdminBookingsPage() {
                 <div className="flex flex-wrap gap-2">
                   <BookingStatusBadge status={booking.status} />
                   <PaymentStatusBadge status={booking.paymentStatus} />
+                  {booking.reportedAt && <StatusChip tone="failed">Reported</StatusChip>}
                 </div>
               </div>
             </article>
