@@ -79,6 +79,15 @@ export function Navbar() {
       isActive(href) ? "text-ink underline decoration-1" : "text-muted hover:text-ink",
     );
 
+  // Dashboard (all roles) and auth pages render their own chrome — no public navbar.
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname === "/login" ||
+    pathname === "/register"
+  ) {
+    return null;
+  }
+
   return (
     <>
     <header
