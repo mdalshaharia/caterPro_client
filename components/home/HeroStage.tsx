@@ -82,11 +82,13 @@ export function HeroStage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
+  // Enter → exit traversal of the viewport; symmetric drift so the ghost is
+  // exactly centered when the stage crosses the viewport middle.
   const { scrollYProgress } = useScroll({
     target: stageRef,
-    offset: ["start start", "end start"],
+    offset: ["start end", "end start"],
   });
-  const ghostY = useTransform(scrollYProgress, [0, 1], [0, 40]);
+  const ghostY = useTransform(scrollYProgress, [0, 1], [-45, 45]);
 
   const slide = SLIDES[index];
   const paginate = (next: number) =>
@@ -107,7 +109,7 @@ export function HeroStage() {
   const numeral = String(index + 1).padStart(2, "0");
 
   return (
-    <div className="relative mx-auto max-w-[1200px] px-5 pb-36 pt-12 md:px-8 md:pt-16">
+    <div className="relative mx-auto max-w-[1200px] overflow-x-clip px-5 pb-36 pt-12 md:px-8 md:pt-16">
       <div className="flex items-start justify-between gap-6">
         <Eyebrow>Collection N°1 · Verified partners</Eyebrow>
         <p className="hidden text-right text-[10.5px] font-medium uppercase leading-[1.7] tracking-[0.18em] text-muted md:block">
@@ -166,15 +168,6 @@ export function HeroStage() {
             }}
             className="group relative mx-auto w-full max-w-[520px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {/* Ghost wordmark with parallax */}
-            <motion.span
-              aria-hidden
-              style={reduceMotion ? undefined : { y: ghostY }}
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap text-[clamp(6rem,15vw,13rem)] font-semibold leading-none tracking-[-0.05em] text-ink/[0.07]"
-            >
-              CATERPRO
-            </motion.span>
-
             {/* Depth-blurred echo dishes */}
             <div aria-hidden className="absolute -left-4 top-10 hidden w-32 opacity-70 blur-[2px] sm:block lg:-left-10">
               <div className="relative aspect-square overflow-hidden rounded-full border border-line bg-surface-2">
@@ -217,8 +210,25 @@ export function HeroStage() {
               )}
             </AnimatePresence>
 
-            {/* Floating dish with crossfade + drag */}
-            <motion.div
+            {/* Floating dish with crossfade + drag (ghost wordmark sits behind it) */}
+            <div className="relative">
+              {/* Ghost wordmark: centering is layout-based (flex), parallax is the
+                  inner span's transform only — never mix translate utilities with
+                  a Motion transform on the same element. pb-12 optically centers
+                  the wordmark on the dish (the ground shadow sits below it). */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 flex items-center justify-center pb-12"
+              >
+                <motion.span
+                  style={reduceMotion ? undefined : { y: ghostY }}
+                  className="select-none whitespace-nowrap text-[clamp(3.75rem,13vw,11rem)] font-semibold leading-none tracking-[-0.05em] text-ink/[0.07]"
+                >
+                  CATERPRO
+                </motion.span>
+              </div>
+
+              <motion.div
               animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               className="relative z-10 mx-auto w-[min(380px,78%)]"
@@ -262,6 +272,7 @@ export function HeroStage() {
 
             {/* Soft ground shadow */}
             <div aria-hidden className="mx-auto mt-6 h-6 w-3/5 rounded-[100%] bg-ink/15 blur-xl" />
+            </div>
 
             {/* Controls: prev / dash-dots / next + drag hint */}
             <div className="relative z-10 mt-4 flex flex-col items-center gap-2">
