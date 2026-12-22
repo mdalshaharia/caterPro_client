@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   title: "CaterPro — Catering Service Management Platform",
   description:
     "Discover catering packages, compare menus and transparent pricing, and book catering for your next event.",
+  icons: {
+    icon: "/chef-brand-log.png",
+    shortcut: "/chef-brand-log.png",
+    apple: "/chef-brand-log.png",
+  },
   openGraph: {
     title: "CaterPro — Catering Service Management Platform",
     description:

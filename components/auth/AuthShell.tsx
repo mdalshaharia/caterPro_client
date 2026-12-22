@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { Logo } from "@/components/ui/Logo";
 
 /** Official Google "G" mark (§7.6 — outlined button with the real G icon). */
 export function GoogleIcon({ className }: { className?: string }) {
@@ -48,6 +49,9 @@ export function AuthShell({
     <section className="grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <div className="flex items-center justify-center px-5 py-14 md:px-10">
         <div className="w-full max-w-md">
+          <div className="mb-8">
+            <Logo />
+          </div>
           <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="mt-3 text-2xl font-medium tracking-tight text-ink">{title}</h1>
           {description && <p className="mt-2 text-sm leading-relaxed text-ink-2">{description}</p>}
