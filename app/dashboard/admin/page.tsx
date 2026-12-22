@@ -76,6 +76,27 @@ export default function AdminOverviewPage() {
           </ol>
         )}
       </div>
+
+      <div className={`mt-8 ${cardClass}`}>
+        <h2 className="text-base font-medium text-ink">Bookings by Catering Manager</h2>
+        {stats.bookingsByManager.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">No bookings yet.</p>
+        ) : (
+          <ol className="mt-4 space-y-2">
+            {stats.bookingsByManager.map((row, i) => (
+              <li key={row.managerId ?? i} className="flex items-center justify-between rounded-sm border border-line bg-canvas px-4 py-3 text-sm">
+                <span className="font-medium text-ink">
+                  <span className="mr-2 font-mono font-light tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  {row.businessName ?? row.managerName ?? "Unknown manager"}
+                </span>
+                <span className="text-muted">
+                  {row.bookings} booking{row.bookings === 1 ? "" : "s"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

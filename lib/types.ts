@@ -168,6 +168,13 @@ export interface ManagerStats {
   popularPackages: PopularPackageRow[];
 }
 
+export interface BookingByManagerRow {
+  managerId: string | null;
+  managerName: string | null;
+  businessName: string | null;
+  bookings: number;
+}
+
 export interface AdminStats {
   totalCustomers: number;
   totalManagers: number;
@@ -178,6 +185,7 @@ export interface AdminStats {
   monthlyRevenue: MonthlyRevenueRow[];
   statusDistribution: StatusDistributionRow[];
   popularPackages: PopularPackageRow[];
+  bookingsByManager: BookingByManagerRow[];
 }
 
 export interface Review {
