@@ -17,11 +17,12 @@ admins manage users, categories, packages, bookings, and transactions platform-w
 - Pay-after-completion payments via Stripe Checkout - full amount only, verified server-side (session retrieval + signed webhook), duplicate-payment protection
 - Aggregation-backed dashboards (totals, monthly revenue, status distribution, popular packages) with charts
 - Reviews on completed events + dynamic testimonials
-- **CaterPro Assistant** — AI chat (Gemini, key kept server-side) grounded in live package data
+- **CaterPro Assistant** — AI chat (Gemini, key kept server-side) grounded in live package data, short specific replies
+- In-app notification bell on all dashboards (booking/payment events for customers & managers; booking-report alerts for admins)
 
 ## Tech stack & npm packages
 
-- **Client:** next, react, better-auth, tailwindcss, framer-motion, recharts, lucide-react, clsx, tailwind-merge
+- **Client:** next, react, react-dom, better-auth, tailwindcss, framer-motion, recharts, lucide-react, sonner, clsx, tailwind-merge
 - **Server:** express, better-auth (+ @better-auth/mongo-adapter), mongodb, jose, zod, cors, dotenv
 
 ## Run locally
