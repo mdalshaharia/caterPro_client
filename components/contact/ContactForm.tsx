@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const inputClass =
@@ -13,22 +14,34 @@ const textareaClass =
 const labelClass = "mb-1.5 block text-[10.5px] font-medium uppercase tracking-[0.18em] text-muted";
 
 /**
- * Contact form (UI only per PRD — there is no contact-message backend in scope).
- * Submission shows a toast confirmation and resets the form.
+ * Contact form: stores the message via POST /api/contact (server validates and
+ * persists it), then confirms by toast and resets the form.
  */
 export function ContactForm() {
   const [pending, setPending] = useState(false);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
+    const data = new FormData(form);
     setPending(true);
-    // Brief simulated send; swap for an API/email call if a backend is added later.
-    window.setTimeout(() => {
-      setPending(false);
+    try {
+      await apiFetch("/contact", {
+        method: "POST",
+        body: JSON.stringify({
+          name: String(data.get("name") ?? "").trim(),
+          email: String(data.get("email") ?? "").trim(),
+          subject: String(data.get("subject") ?? "General enquiry"),
+          message: String(data.get("message") ?? "").trim(),
+        }),
+      });
       toast.success("Thanks for reaching out — we have received your message and will reply by email soon.");
       form.reset();
-    }, 500);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send your message. Please try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (

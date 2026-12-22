@@ -27,13 +27,21 @@ export function BookingStepper({ booking }: { booking: Booking }) {
   if (booking.status === "rejected" || booking.status === "cancelled") return null;
 
   const paymentState: StepState =
-    booking.paymentStatus === "paid" ? "done" : booking.paymentStatus === "failed" ? "failed" : "upcoming";
+    booking.paymentStatus === "paid"
+      ? "done"
+      : booking.paymentStatus === "failed" || booking.paymentStatus === "refunded"
+        ? "failed"
+        : "upcoming";
   const paymentLabel =
     booking.paymentStatus === "paid"
       ? "Paid"
       : booking.paymentStatus === "failed"
         ? "Payment failed"
-        : "Awaiting payment";
+        : booking.paymentStatus === "refunded"
+          ? "Refunded — pay again"
+          : booking.status === "completed"
+            ? "Awaiting payment"
+            : "Payment after completion";
 
   const steps = [
     ...EVENT_STEPS.map((label, i) => ({ label, state: eventStepStates(booking)[i] })),

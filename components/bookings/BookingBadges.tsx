@@ -33,7 +33,8 @@ export function BookingStatusBadge({ status }: { status: BookingStatus }) {
 }
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
-  const label =
-    status === "pending" ? "Awaiting Payment" : status.charAt(0).toUpperCase() + status.slice(1);
+  // Canonical payment statuses (Pending/Paid/Failed/Refunded). "Awaiting payment"
+  // is a derived state for completed bookings only, shown in the stepper/context.
+  const label = status.charAt(0).toUpperCase() + status.slice(1);
   return <StatusChip tone={PAYMENT_TONE[status]}>{label}</StatusChip>;
 }

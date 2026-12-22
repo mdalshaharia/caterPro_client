@@ -134,6 +134,10 @@ function PackagesContent() {
       setPackages(data.packages);
       setTotal(data.total);
       setTotalPages(data.totalPages);
+      // Out-of-range page (e.g. ?page=99): clamp to the last real page.
+      if (data.total > 0 && page > data.totalPages) {
+        setPage(Math.max(1, data.totalPages));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load packages. Please try again.");
       setPackages([]);
@@ -332,15 +336,26 @@ function PackagesContent() {
             <p className="text-sm text-muted">
               {total} result{total === 1 ? "" : "s"}
             </p>
-            <button
-              type="button"
-              onClick={() => setFiltersOpen(true)}
-              className={cn(buttonVariants.secondary, "h-9 px-3.5")}
-              aria-haspopup="dialog"
-            >
-              <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-            </button>
+            <div className="flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className={cn(buttonVariants.ghost, "h-9 px-2.5 text-xs")}
+                >
+                  Clear ({activeFilterCount})
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className={cn(buttonVariants.secondary, "h-9 px-3.5")}
+                aria-haspopup="dialog"
+              >
+                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </button>
+            </div>
           </div>
 
           {error ? (

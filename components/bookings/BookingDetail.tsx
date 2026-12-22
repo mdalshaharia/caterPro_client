@@ -80,7 +80,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
     load();
   }, [load]);
 
-  async function runAction(path: string, body?: unknown) {
+  async function runAction(path: string, body?: unknown, successMessage = "Booking updated.") {
     setPending(true);
     try {
       const data = await apiFetch<{ booking: Booking }>(path, {
@@ -88,7 +88,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       setBooking(data.booking);
-      toast.success("Booking updated.");
+      toast.success(successMessage);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update this booking.");
     } finally {
@@ -101,11 +101,12 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
     path: string,
     body?: unknown,
     confirm?: { title: string; description?: string; confirmLabel: string },
+    successMessage?: string,
   ) {
     if (confirm) {
-      setConfirmReq({ ...confirm, run: () => runAction(path, body) });
+      setConfirmReq({ ...confirm, run: () => runAction(path, body, successMessage) });
     } else {
-      void runAction(path, body);
+      void runAction(path, body, successMessage);
     }
   }
 
@@ -124,7 +125,7 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
   const canPay =
     variant === "customer" &&
     booking.status === "completed" &&
-    (booking.paymentStatus === "pending" || booking.paymentStatus === "failed");
+    (booking.paymentStatus === "pending" || booking.paymentStatus === "failed" || booking.paymentStatus === "refunded");
 
   async function handlePay() {
     setPending(true);
@@ -271,10 +272,15 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               type="button"
               disabled={pending}
               onClick={() =>
-                act(`/bookings/${booking.id}/cancel`, undefined, {
-                  title: "Cancel this booking request?",
-                  confirmLabel: "Cancel booking",
-                })
+                act(
+                  `/bookings/${booking.id}/cancel`,
+                  undefined,
+                  {
+                    title: "Cancel this booking request?",
+                    confirmLabel: "Cancel booking",
+                  },
+                  "Booking request cancelled.",
+                )
               }
               className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
             >
@@ -309,11 +315,16 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                 type="button"
                 disabled={pending}
                 onClick={() =>
-                  act(`/admin/bookings/${booking.id}/cancel`, undefined, {
-                    title: "Cancel this booking (admin)?",
-                    description: "The customer will be notified. Completed or paid bookings cannot be cancelled.",
-                    confirmLabel: "Cancel booking",
-                  })
+                  act(
+                    `/admin/bookings/${booking.id}/cancel`,
+                    undefined,
+                    {
+                      title: "Cancel this booking (admin)?",
+                      description: "The customer will be notified. Completed or paid bookings cannot be cancelled.",
+                      confirmLabel: "Cancel booking",
+                    },
+                    "Booking cancelled.",
+                  )
                 }
                 className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
               >
@@ -325,7 +336,18 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => act(`/bookings/${booking.id}/accept`)}
+                onClick={() =>
+                  act(
+                    `/bookings/${booking.id}/accept`,
+                    undefined,
+                    {
+                      title: "Accept this booking request?",
+                      description: "The customer will be notified and the booking becomes Confirmed. No payment is due yet.",
+                      confirmLabel: "Accept booking",
+                    },
+                    "Booking confirmed.",
+                  )
+                }
                 className={cn(buttonVariants.primary, "disabled:opacity-50")}
               >
                 Accept Booking
@@ -334,10 +356,15 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                 type="button"
                 disabled={pending}
                 onClick={() =>
-                  act(`/bookings/${booking.id}/reject`, undefined, {
-                    title: "Reject this booking request?",
-                    confirmLabel: "Reject booking",
-                  })
+                  act(
+                    `/bookings/${booking.id}/reject`,
+                    undefined,
+                    {
+                      title: "Reject this booking request?",
+                      confirmLabel: "Reject booking",
+                    },
+                    "Booking rejected.",
+                  )
                 }
                 className={cn(buttonVariants.ghost, "text-st-failed hover:text-st-failed disabled:opacity-50")}
               >
@@ -360,6 +387,11 @@ export function BookingDetail({ bookingId, variant }: { bookingId: string; varia
                         confirmLabel: "Mark completed",
                       }
                     : undefined,
+                  nextStep.status === "preparation"
+                    ? "Preparation started."
+                    : nextStep.status === "in_progress"
+                      ? "Event is now in progress."
+                      : "Event marked completed — the customer can now pay.",
                 )
               }
               className={cn(buttonVariants.primary, "disabled:opacity-50")}

@@ -22,6 +22,7 @@ export default function AdminManagersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toToggle, setToToggle] = useState<SessionUser | null>(null);
+  const [toDemote, setToDemote] = useState<SessionUser | null>(null);
   const [busy, setBusy] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -78,6 +79,24 @@ export default function AdminManagersPage() {
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not authorize this customer.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDemote() {
+    if (!toDemote) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/admin/users/${toDemote.id}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role: "customer" }),
+      });
+      toast.success(`${toDemote.name} is now a customer.`);
+      setToDemote(null);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not change this manager's role.");
     } finally {
       setBusy(false);
     }
@@ -220,6 +239,13 @@ export default function AdminManagersPage() {
                   >
                     {isActive ? "Deactivate" : "Activate"}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setToDemote(manager)}
+                    className={cn(buttonVariants.ghost, "px-3")}
+                  >
+                    To Customer
+                  </button>
                 </div>
                 {expandedId === manager.id && (
                   <div className="w-full border-t border-line pt-3">
@@ -285,6 +311,16 @@ export default function AdminManagersPage() {
         busy={busy}
         onConfirm={confirmToggle}
         onCancel={() => setToToggle(null)}
+      />
+
+      <ConfirmDialog
+        open={toDemote !== null}
+        title={toDemote ? `Change ${toDemote.name} back to customer?` : "Change role to customer"}
+        description="They will lose manager-dashboard access and become a regular customer. Their packages and booking history are kept."
+        confirmLabel="To customer"
+        busy={busy}
+        onConfirm={confirmDemote}
+        onCancel={() => setToDemote(null)}
       />
 
       <ConfirmDialog

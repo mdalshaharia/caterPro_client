@@ -25,6 +25,11 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!passwordOk) {
+      toast.error("Password must be at least 8 characters.");
+      document.getElementById("password")?.focus();
+      return;
+    }
     setPending(true);
     try {
       const { data, error: authError } = await authClient.signUp.email({
@@ -123,7 +128,6 @@ export default function RegisterPage() {
             id="password"
             type="password"
             required
-            minLength={8}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

@@ -30,7 +30,7 @@ export default function ManagerEventsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [toComplete, setToComplete] = useState<Booking | null>(null);
+  const [toAdvance, setToAdvance] = useState<{ booking: Booking; status: BookingStatus; label: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -50,29 +50,29 @@ export default function ManagerEventsPage() {
     load();
   }, [load]);
 
-  async function advance(booking: Booking) {
+  // Every progress step goes through the same confirmation dialog.
+  function advance(booking: Booking) {
     const next = NEXT_STEP[booking.status];
     if (!next) return;
-    if (next.status === "completed") {
-      setToComplete(booking);
-      return;
-    }
-    try {
-      await apiFetch(`/bookings/${booking.id}/status`, { method: "PATCH", body: JSON.stringify({ status: next.status }) });
-      toast.success("Event status updated.");
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update event status.");
-    }
+    setToAdvance({ booking, status: next.status, label: next.label });
   }
 
-  async function confirmComplete() {
-    if (!toComplete) return;
+  async function confirmAdvance() {
+    if (!toAdvance) return;
     setBusy(true);
     try {
-      await apiFetch(`/bookings/${toComplete.id}/status`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) });
-      toast.success("Event marked completed — the customer can now pay.");
-      setToComplete(null);
+      await apiFetch(`/bookings/${toAdvance.booking.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: toAdvance.status }),
+      });
+      toast.success(
+        toAdvance.status === "completed"
+          ? "Event marked completed — the customer can now pay."
+          : toAdvance.status === "preparation"
+            ? "Preparation started."
+            : "Event is now in progress.",
+      );
+      setToAdvance(null);
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update event status.");
@@ -131,9 +131,10 @@ export default function ManagerEventsPage() {
                             {next.label}
                           </button>
                         )}
-                        {booking.status === "completed" && booking.paymentStatus === "pending" && (
-                          <p className="mt-3 text-sm text-st-pending">Completed — awaiting customer payment.</p>
-                        )}
+                        {booking.status === "completed" &&
+                          (booking.paymentStatus === "pending" || booking.paymentStatus === "failed" || booking.paymentStatus === "refunded") && (
+                            <p className="mt-3 text-sm text-st-pending">Completed — awaiting customer payment.</p>
+                          )}
                       </article>
                     );
                   })}
@@ -145,13 +146,25 @@ export default function ManagerEventsPage() {
       )}
 
       <ConfirmDialog
-        open={toComplete !== null}
-        title="Mark this event as completed?"
-        description="The customer will then be able to pay for this booking."
-        confirmLabel="Mark completed"
+        open={toAdvance !== null}
+        title={
+          toAdvance?.status === "completed"
+            ? "Mark this event as completed?"
+            : toAdvance?.status === "preparation"
+              ? "Start preparation for this event?"
+              : "Mark this event as in progress?"
+        }
+        description={
+          toAdvance?.status === "completed"
+            ? "The customer will then be able to pay for this booking."
+            : toAdvance?.status === "preparation"
+              ? "The event moves to Preparation and the customer can track this progress."
+              : "The catering service is now being provided for this event."
+        }
+        confirmLabel={toAdvance?.label ?? "Confirm"}
         busy={busy}
-        onConfirm={confirmComplete}
-        onCancel={() => setToComplete(null)}
+        onConfirm={confirmAdvance}
+        onCancel={() => setToAdvance(null)}
       />
     </section>
   );

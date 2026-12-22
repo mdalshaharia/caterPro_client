@@ -90,7 +90,7 @@ export default function ManagerPackagesPage() {
                   {pkg.isFeatured && <StatusChip tone="pending">Featured</StatusChip>}
                 </div>
                 <p className="mt-1 text-sm text-muted">
-                  {formatBDT(pkg.pricePerPerson)}/person · Min {pkg.minGuests} guests · {pkg.menuItems.length} menu items
+                  {formatBDT(pkg.pricePerPerson)}/person · Min {pkg.minGuests} guests · {pkg.menuItems.length} menu item{pkg.menuItems.length === 1 ? "" : "s"}
                 </p>
               </div>
               <div className="flex gap-2">

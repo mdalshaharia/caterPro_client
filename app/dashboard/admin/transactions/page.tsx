@@ -114,7 +114,7 @@ export default function AdminTransactionsPage() {
       <div className="mt-6 max-w-xs">
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter transactions by status" className={inputClass}>
           {STATUSES.map((s) => (
-            <option key={s || "all"} value={s}>{s ? s : "All statuses"}</option>
+            <option key={s || "all"} value={s}>{s ? s.charAt(0).toUpperCase() + s.slice(1) : "All statuses"}</option>
           ))}
         </select>
       </div>

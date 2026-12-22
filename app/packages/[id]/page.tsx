@@ -64,7 +64,9 @@ export default async function PackageDetailsPage({ params }: { params: Promise<{
             {pkg.additionalInfo && (
               <p className="mt-4 flex max-w-[65ch] gap-2 text-sm leading-relaxed text-ink-2">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} aria-hidden />
-                <span>{pkg.additionalInfo}</span>
+                <span>
+                  <span className="font-medium text-ink">Additional information:</span> {pkg.additionalInfo}
+                </span>
               </p>
             )}
           </div>

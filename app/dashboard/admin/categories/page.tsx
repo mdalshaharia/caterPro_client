@@ -83,6 +83,16 @@ export default function AdminCategoriesPage() {
     }
   }
 
+  async function reactivate(cat: Category) {
+    try {
+      await apiFetch(`/categories/${cat.id}`, { method: "PUT", body: JSON.stringify({ isActive: true }) });
+      toast.success("Category activated.");
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not activate this category.");
+    }
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
@@ -167,14 +177,24 @@ export default function AdminCategoriesPage() {
               <button type="button" onClick={() => startEdit(cat)} aria-label={`Edit ${cat.name}`} className={cn(buttonVariants.secondary, "h-10 w-10 px-0")}>
                 <Pencil className="h-4 w-4" aria-hidden />
               </button>
-              <button
-                type="button"
-                onClick={() => setToDelete(cat)}
-                aria-label={`Delete ${cat.name}`}
-                className={cn(buttonVariants.ghost, "h-10 w-10 px-0 text-st-failed hover:text-st-failed")}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden />
-              </button>
+              {cat.isActive ? (
+                <button
+                  type="button"
+                  onClick={() => setToDelete(cat)}
+                  aria-label={`Delete ${cat.name}`}
+                  className={cn(buttonVariants.ghost, "h-10 w-10 px-0 text-st-failed hover:text-st-failed")}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void reactivate(cat)}
+                  className={cn(buttonVariants.primary, "px-3 text-xs")}
+                >
+                  Activate
+                </button>
+              )}
             </article>
           ))}
         </div>

@@ -65,10 +65,10 @@ function YoutubeIcon({ className }: { className?: string }) {
 }
 
 const socials = [
-  { label: "Facebook", href: "#", Icon: FacebookIcon },
-  { label: "Instagram", href: "#", Icon: InstagramIcon },
-  { label: "LinkedIn", href: "#", Icon: LinkedinIcon },
-  { label: "YouTube", href: "#", Icon: YoutubeIcon },
+  { label: "Facebook", href: "https://www.facebook.com/", Icon: FacebookIcon },
+  { label: "Instagram", href: "https://www.instagram.com/", Icon: InstagramIcon },
+  { label: "LinkedIn", href: "https://www.linkedin.com/", Icon: LinkedinIcon },
+  { label: "YouTube", href: "https://www.youtube.com/", Icon: YoutubeIcon },
 ];
 
 const headingClass =
@@ -126,16 +126,18 @@ export function Footer() {
             </li>
             <li className="flex gap-2.5">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/50" strokeWidth={1.5} aria-hidden />
-              <a href="tel:+8801000000000" className={linkClass}>+880 1XXX-XXXXXX</a>
+              <a href="tel:+8801700000000" className={linkClass}>+880 1700-000000</a>
             </li>
             <li className="flex gap-2.5">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink/50" strokeWidth={1.5} aria-hidden />
-              <a href="mailto:hello@caterpro.example" className={linkClass}>hello@caterpro.example</a>
+              <a href="mailto:hello@caterpro.com" className={linkClass}>hello@caterpro.com</a>
             </li>
           </ul>
           <div className="mt-5 flex gap-2">
             <a
-              href="#"
+              href="https://x.com/"
+              target="_blank"
+              rel="noreferrer"
               aria-label="CaterPro on X"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-accent-ink/80 transition-colors hover:border-white/40 hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
@@ -145,6 +147,8 @@ export function Footer() {
               <a
                 key={label}
                 href={href}
+                target="_blank"
+                rel="noreferrer"
                 aria-label={`CaterPro on ${label}`}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-accent-ink/80 transition-colors hover:border-white/40 hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
@@ -159,8 +163,8 @@ export function Footer() {
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-5 text-xs text-accent-ink/50 md:px-8">
           <p>© <Suspense fallback={<span>2026</span>}><CopyrightYear /></Suspense> CaterPro. All rights reserved.</p>
           <p className="flex gap-5">
-            <a href="#" className="underline-offset-4 hover:text-accent-ink hover:underline">Privacy</a>
-            <a href="#" className="underline-offset-4 hover:text-accent-ink hover:underline">Terms</a>
+            <Link href="/privacy" className="underline-offset-4 hover:text-accent-ink hover:underline">Privacy</Link>
+            <Link href="/terms" className="underline-offset-4 hover:text-accent-ink hover:underline">Terms</Link>
           </p>
         </div>
       </div>

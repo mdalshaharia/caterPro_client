@@ -17,6 +17,12 @@ const cardClass = "rounded-lg border border-line bg-surface p-5 shadow-1";
 const STATUSES = ["", "pending", "confirmed", "preparation", "in_progress", "completed", "rejected", "cancelled"];
 const PAYMENTS = ["", "pending", "paid", "failed", "refunded"];
 
+function titleCaseEnum(value: string) {
+  return value
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export default function AdminBookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,12 +78,12 @@ export default function AdminBookingsPage() {
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by customer name" aria-label="Search bookings by customer name" className={inputClass} />
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by booking status" className={inputClass}>
           {STATUSES.map((s) => (
-            <option key={s || "all"} value={s}>{s ? s.replace("_", " ") : "All statuses"}</option>
+            <option key={s || "all"} value={s}>{s ? titleCaseEnum(s) : "All statuses"}</option>
           ))}
         </select>
         <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} aria-label="Filter by payment status" className={inputClass}>
           {PAYMENTS.map((s) => (
-            <option key={s || "all-payments"} value={s}>{s ? s : "All payment statuses"}</option>
+            <option key={s || "all-payments"} value={s}>{s ? titleCaseEnum(s) : "All payment statuses"}</option>
           ))}
         </select>
         <select value={managerId} onChange={(e) => setManagerId(e.target.value)} aria-label="Filter by catering manager" className={inputClass}>

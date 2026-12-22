@@ -18,6 +18,7 @@ export default function ManagerBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toReject, setToReject] = useState<Booking | null>(null);
+  const [toAccept, setToAccept] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -40,7 +41,7 @@ export default function ManagerBookingsPage() {
   async function act(booking: Booking, action: "accept" | "reject") {
     try {
       await apiFetch(`/bookings/${booking.id}/${action}`, { method: "PATCH" });
-      toast.success(action === "accept" ? "Booking accepted." : "Booking rejected.");
+      toast.success(action === "accept" ? "Booking confirmed." : "Booking rejected.");
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update this booking.");
@@ -55,7 +56,18 @@ export default function ManagerBookingsPage() {
     setBusy(false);
   }
 
+  async function confirmAccept() {
+    if (!toAccept) return;
+    setBusy(true);
+    await act(toAccept, "accept");
+    setToAccept(null);
+    setBusy(false);
+  }
+
   const pending = bookings.filter((b) => b.status === "pending");
+  // Pending requests are already listed in their own section above; the second
+  // list shows the rest so no booking is rendered twice on this page.
+  const rest = pending.length > 0 ? bookings.filter((b) => b.status !== "pending") : bookings;
 
   return (
     <section>
@@ -78,18 +90,28 @@ export default function ManagerBookingsPage() {
             <div className="mt-6 space-y-3">
               <h2 className="text-base font-medium text-ink">Pending Requests ({pending.length})</h2>
               {pending.map((booking) => (
-                <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => setToReject(booking)} />
+                <BookingRow key={booking.id} booking={booking} onAccept={() => setToAccept(booking)} onReject={() => setToReject(booking)} />
               ))}
             </div>
           )}
           <div className="mt-8 space-y-3">
-            <h2 className="text-base font-medium text-ink">All Requests</h2>
-            {bookings.map((booking) => (
-              <BookingRow key={booking.id} booking={booking} onAccept={() => act(booking, "accept")} onReject={() => setToReject(booking)} />
+            <h2 className="text-base font-medium text-ink">{pending.length > 0 ? "Other Requests" : "All Requests"}</h2>
+            {rest.map((booking) => (
+              <BookingRow key={booking.id} booking={booking} onAccept={() => setToAccept(booking)} onReject={() => setToReject(booking)} />
             ))}
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={toAccept !== null}
+        title="Accept this booking request?"
+        description={toAccept ? `The customer booking ${toAccept.packageName} will be notified as confirmed. No payment is due yet.` : undefined}
+        confirmLabel="Accept booking"
+        busy={busy}
+        onConfirm={confirmAccept}
+        onCancel={() => setToAccept(null)}
+      />
 
       <ConfirmDialog
         open={toReject !== null}
