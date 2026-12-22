@@ -1,15 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown,
   ArrowRight,
@@ -73,24 +67,35 @@ const ECHO_LEFT =
 const ECHO_RIGHT =
   "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?q=80&w=400&auto=format&fit=crop";
 
+const ECHO_EXTRA =
+  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=400&auto=format&fit=crop";
+
+// Orbit pool: the 4 slide images + 3 echo images. The focused dish shows
+// POOL[index]; the other 6 sit blurred in fixed hexagon slots around it at
+// equal angular spacing and radius. On every advance the next image flies
+// from its blur slot (slot 0, upper-right) into focus via a shared layoutId
+// transition, and the previous main image flies out to the last slot.
+const POOL = [
+  ...SLIDES.map((s, i) => ({ key: `slide-${i}`, src: s.src })),
+  { key: "echo-0", src: ECHO_LEFT },
+  { key: "echo-1", src: ECHO_RIGHT },
+  { key: "echo-2", src: ECHO_EXTRA },
+];
+const SLOT_ANGLES_DEG = [-30, 30, 90, 150, 210, 270];
+const SLOT_RADIUS_PCT = 60;
+
 const AUTOPLAY_MS = 4500;
 
 export function HeroStage() {
   const [index, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [tooltipOpen, setTooltipOpen] = useState(false);
-  const stageRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
-  // Enter → exit traversal of the viewport; symmetric drift so the ghost is
-  // exactly centered when the stage crosses the viewport middle.
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ["start end", "end start"],
-  });
-  const ghostY = useTransform(scrollYProgress, [0, 1], [-45, 45]);
-
   const slide = SLIDES[index];
+  const mainImage = POOL[index];
+  // Next image first (slot 0 — it flies into focus on advance); previous main last.
+  const satellites = Array.from({ length: 6 }, (_, k) => POOL[(index + 1 + k) % POOL.length]);
   const paginate = (next: number) =>
     setSlide(((next % SLIDES.length) + SLIDES.length) % SLIDES.length);
   const nextSlide = () => paginate(index + 1);
@@ -110,8 +115,8 @@ export function HeroStage() {
 
   return (
     <div className="relative mx-auto max-w-[1200px] overflow-x-clip px-5 pb-36 pt-12 md:px-8 md:pt-16">
-      <div className="flex items-start justify-between gap-6">
-        <Eyebrow>Collection N°1 · Verified partners</Eyebrow>
+      <div className="relative z-20 flex items-start justify-between gap-6">
+        <Eyebrow>More Than 100 · Verified partners</Eyebrow>
         <p className="hidden text-right text-[10.5px] font-medium uppercase leading-[1.7] tracking-[0.18em] text-muted md:block">
           Weddings, corporate
           <br />
@@ -120,8 +125,8 @@ export function HeroStage() {
       </div>
 
       <div className="mt-10 grid items-center gap-14 lg:mt-14 lg:grid-cols-2 lg:gap-8">
-        <div>
-          <Eyebrow numeral="01">Professional event catering</Eyebrow>
+        <div className="relative z-20">
+          <Eyebrow>Professional event catering</Eyebrow>
           <h1 className="mt-4 max-w-[16ch] text-[clamp(2rem,4.2vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink">
             Catering planned, priced and delivered — in one place.
           </h1>
@@ -140,7 +145,7 @@ export function HeroStage() {
         </div>
 
         {/* ---- Swiper stage ---- */}
-        <div ref={stageRef}>
+        <div>
           <div
             role="region"
             aria-roledescription="carousel"
@@ -168,18 +173,6 @@ export function HeroStage() {
             }}
             className="group relative mx-auto w-full max-w-[520px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {/* Depth-blurred echo dishes */}
-            <div aria-hidden className="absolute -left-4 top-10 hidden w-32 opacity-70 blur-[2px] sm:block lg:-left-10">
-              <div className="relative aspect-square overflow-hidden rounded-full border border-line bg-surface-2">
-                <Image src={ECHO_LEFT} alt="" fill sizes="128px" className="object-cover" />
-              </div>
-            </div>
-            <div aria-hidden className="absolute -right-2 bottom-20 hidden w-28 opacity-70 blur-[2px] sm:block lg:-right-8">
-              <div className="relative aspect-square overflow-hidden rounded-full border border-line bg-surface-2">
-                <Image src={ECHO_RIGHT} alt="" fill sizes="112px" className="object-cover" />
-              </div>
-            </div>
-
             {/* Fancy tooltip identifying the current scene */}
             <AnimatePresence>
               {tooltipOpen && (
@@ -210,29 +203,39 @@ export function HeroStage() {
               )}
             </AnimatePresence>
 
-            {/* Floating dish with crossfade + drag (ghost wordmark sits behind it) */}
+            {/* Floating dish with drag, orbited by 6 blurred satellite dishes at
+                equal hexagon spacing. A satellite's exact image flies into focus
+                (shared layoutId) on advance; the old main flies back out blurred. */}
             <div className="relative">
-              {/* Ghost wordmark: centering is layout-based (flex), parallax is the
-                  inner span's transform only — never mix translate utilities with
-                  a Motion transform on the same element. pb-12 optically centers
-                  the wordmark on the dish (the ground shadow sits below it). */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 flex items-center justify-center pb-12"
-              >
-                <motion.span
-                  style={reduceMotion ? undefined : { y: ghostY }}
-                  className="select-none whitespace-nowrap text-[clamp(3.75rem,13vw,11rem)] font-semibold leading-none tracking-[-0.05em] text-ink/[0.07]"
-                >
-                  CATERPRO
-                </motion.span>
-              </div>
-
               <motion.div
-              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="relative z-10 mx-auto w-[min(380px,78%)]"
-            >
+                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                className="relative z-10 mx-auto aspect-square w-[min(380px,78%)]"
+              >
+                {satellites.map((sat, slot) => {
+                  const rad = (SLOT_ANGLES_DEG[slot] * Math.PI) / 180;
+                  const x = Math.cos(rad) * SLOT_RADIUS_PCT;
+                  const y = Math.sin(rad) * SLOT_RADIUS_PCT;
+                  return (
+                    <div
+                      key={slot}
+                      aria-hidden
+                      className="pointer-events-none absolute aspect-square w-[26%] -translate-x-1/2 -translate-y-1/2 opacity-80"
+                      style={{
+                        left: `calc(50% + ${x.toFixed(2)}%)`,
+                        top: `calc(50% + ${y.toFixed(2)}%)`,
+                      }}
+                    >
+                      <motion.div
+                        layoutId={sat.key}
+                        transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute inset-0 overflow-hidden rounded-full border border-line bg-surface-2 blur-[2px]"
+                      >
+                        <Image src={sat.src} alt="" fill sizes="100px" className="object-cover" draggable={false} />
+                      </motion.div>
+                    </div>
+                  );
+                })}
               <motion.div
                 drag={reduceMotion ? false : "x"}
                 dragConstraints={{ left: 0, right: 0 }}
@@ -241,32 +244,29 @@ export function HeroStage() {
                   if (info.offset.x < -60) nextSlide();
                   else if (info.offset.x > 60) prevSlide();
                 }}
-                className="relative aspect-square cursor-grab overflow-hidden rounded-full border border-line bg-surface-2 shadow-2 active:cursor-grabbing"
+                className="absolute inset-0 cursor-grab overflow-hidden rounded-full border border-line bg-surface-2 shadow-2 active:cursor-grabbing"
                 aria-label={slide.title}
               >
                 <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
                   <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} />
                 </span>
-                <AnimatePresence initial={false}>
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, scale: reduceMotion ? 1 : 1.04 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: reduceMotion ? 0.2 : 0.6, ease: "easeOut" }}
-                    className="absolute inset-0"
-                  >
-                    <Image
-                      src={slide.src}
-                      alt={slide.title}
-                      fill
-                      priority={index === 0}
-                      sizes="(max-width: 1024px) 78vw, 380px"
-                      className="object-cover"
-                      draggable={false}
-                    />
-                  </motion.div>
-                </AnimatePresence>
+                <motion.div
+                  key={mainImage.key}
+                  layoutId={mainImage.key}
+                  initial={false}
+                  transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute inset-0"
+                >
+                  <Image
+                    src={slide.src}
+                    alt={slide.title}
+                    fill
+                    priority={index === 0}
+                    sizes="(max-width: 1024px) 78vw, 380px"
+                    className="object-cover"
+                    draggable={false}
+                  />
+                </motion.div>
               </motion.div>
             </motion.div>
 
