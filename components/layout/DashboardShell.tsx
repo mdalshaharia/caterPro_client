@@ -233,7 +233,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
       {/* §6 — desktop sidebar (240px, collapsible to 64px rail) */}
       <aside
         className={cn(
-          "sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-r border-line bg-surface lg:flex",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface lg:flex",
           collapsed ? "w-16" : "w-60",
         )}
       >
@@ -285,7 +285,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
 
       <div className="min-w-0 flex-1">
         {/* §6 — 56px top header: breadcrumb/title + profile */}
-        <header className="sticky top-16 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-5 backdrop-blur-sm md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-5 backdrop-blur-sm md:px-8">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
