@@ -82,7 +82,7 @@ const POOL = [
   { key: "echo-2", src: ECHO_EXTRA },
 ];
 const SLOT_ANGLES_DEG = [-30, 30, 90, 150, 210, 270];
-const SLOT_RADIUS_PCT = 60;
+const SLOT_RADIUS_PCT = 57;
 
 const AUTOPLAY_MS = 4500;
 
@@ -220,7 +220,7 @@ export function HeroStage() {
                     <div
                       key={slot}
                       aria-hidden
-                      className="pointer-events-none absolute aspect-square w-[26%] -translate-x-1/2 -translate-y-1/2 opacity-80"
+                      className="pointer-events-none absolute aspect-square w-[18%] -translate-x-1/2 -translate-y-1/2 opacity-70"
                       style={{
                         left: `calc(50% + ${x.toFixed(2)}%)`,
                         top: `calc(50% + ${y.toFixed(2)}%)`,
@@ -231,7 +231,7 @@ export function HeroStage() {
                         transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
                         className="absolute inset-0 overflow-hidden rounded-full border border-line bg-surface-2 blur-[2px]"
                       >
-                        <Image src={sat.src} alt="" fill sizes="100px" className="object-cover" draggable={false} />
+                        <Image src={sat.src} alt="" fill sizes="70px" className="object-cover" draggable={false} />
                       </motion.div>
                     </div>
                   );
