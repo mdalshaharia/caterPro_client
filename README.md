@@ -6,7 +6,7 @@ events, and pay the full amount online only after the catering service is comple
 Catering managers publish packages and manage requests/events from their own dashboard;
 admins manage users, categories, packages, bookings, and transactions platform-wide.
 
-- **Live URL:** _add after deployment (see Deployment below)_
+- **Live URL:** https://cater-pro-client-nine.vercel.app
 - **Server repo:** https://github.com/mdalshaharia/caterPro_server
 
 ## Key features
@@ -44,12 +44,10 @@ Admins then authorize catering managers by promoting customers (Admin → Custom
 
 | Variable | Notes |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | Base URL of the server API, e.g. `https://caterpro-server.onrender.com/api` |
-| `NEXT_PUBLIC_SITE_URL` | Public client URL used for metadata/OG (defaults to `http://localhost:3000`) |
+| `NEXT_PUBLIC_API_URL` | Base URL of the server API, e.g. `https://cater-pro-server-delta.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | Public client URL used for metadata/OG (defaults to `https://cater-pro-client-nine.vercel.app/`) |
 
 ## Deployment
-
-Recommended: Vercel (client) + Render/Railway (server) + MongoDB Atlas.
 
 1. **Atlas:** create database `caterpro` and a DB user; use its URI as `MONGODB_URI` (with `/caterpro` db name).
 2. **Server:** deploy `caterPro_server` with start command `npm start`. Set all server env vars from its README `.env.example` — importantly `BETTER_AUTH_URL` = the server’s public URL and `CLIENT_URLS` = the client’s public URL. Seed the admin (`npm run seed:admin` with prod env).
@@ -61,5 +59,5 @@ Post-deploy smoke checks: home/featured packages load, refresh on a private dash
 
 ## Admin credentials
 
-- **Admin email:** _set via `ADMIN_EMAIL` when seeding (see server README)_
-- **Admin password:** _set via `ADMIN_PASSWORD` when seeding — never commit real credentials_
+- **Admin email:** admin@caterpro.com
+- **Admin password:** Admin123!
