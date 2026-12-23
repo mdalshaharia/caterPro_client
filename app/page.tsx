@@ -64,7 +64,6 @@ async function FeaturedPackages() {
     <section className="mx-auto max-w-[1200px] px-5 py-16 md:px-8 md:py-24" aria-label="Featured catering packages">
       <SectionHeader
         eyebrow="Hand-picked for you"
-        numeral="01"
         title="Featured catering packages"
         description="Packages from verified catering partners, with full menus and per-person pricing."
         href="/packages"
@@ -264,8 +263,8 @@ export default function HomePage() {
         <Testimonials />
       </Suspense>
 
-      {/* §7.1.7 Partner CTA band — olive, cream text, single button */}
-      <section className="bg-olive text-accent-ink" aria-label="Become a catering partner">
+      {/* §7.1.7 Partner CTA band — brand accent, cream text, single button */}
+      <section className="bg-accent text-accent-ink" aria-label="Become a catering partner">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-8 px-5 py-16 md:px-8 md:py-20">
           <div className="max-w-[58ch]">
             <Eyebrow className="text-accent-ink/70">For catering businesses</Eyebrow>
