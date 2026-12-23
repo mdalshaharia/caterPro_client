@@ -38,6 +38,14 @@ const TOOLTIP_STYLE = {
   color: INK_2,
 };
 
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-12" -> "Dec 2026" (falls back to the raw value when unparsable). */
+function formatMonth(v: string): string {
+  const [y, m] = v.split("-").map(Number);
+  return y && m >= 1 && m <= 12 ? `${MONTH_NAMES[m - 1]} ${y}` : v;
+}
+
 export function MonthlyRevenueChart({ data }: { data: MonthlyRevenueRow[] }) {
   if (data.length === 0) {
     return <p className="py-10 text-center text-sm text-muted">No revenue yet — payments will appear here.</p>;
@@ -46,7 +54,7 @@ export function MonthlyRevenueChart({ data }: { data: MonthlyRevenueRow[] }) {
     <div className="h-64 w-full" role="img" aria-label="Monthly revenue chart">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-          <XAxis dataKey="month" tick={{ fontSize: 12, fill: MUTED }} axisLine={{ stroke: LINE }} tickLine={false} />
+          <XAxis dataKey="month" tick={{ fontSize: 12, fill: MUTED }} axisLine={{ stroke: LINE }} tickLine={false} tickFormatter={(v: string) => formatMonth(v)} />
           <YAxis
             tick={{ fontSize: 12, fill: MUTED }}
             axisLine={false}
@@ -54,8 +62,12 @@ export function MonthlyRevenueChart({ data }: { data: MonthlyRevenueRow[] }) {
             tickFormatter={(v: number) => formatBDT(v)}
             width={72}
           />
-          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => [formatBDT(Number(value ?? 0)), "Revenue"]} />
-          <Bar dataKey="revenue" fill={ACCENT} radius={[4, 4, 0, 0]} />
+          <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            formatter={(value) => [formatBDT(Number(value ?? 0)), "Revenue"]}
+            labelFormatter={(label) => formatMonth(String(label))}
+          />
+          <Bar dataKey="revenue" fill={ACCENT} radius={[4, 4, 0, 0]} maxBarSize={48} />
         </BarChart>
       </ResponsiveContainer>
     </div>
