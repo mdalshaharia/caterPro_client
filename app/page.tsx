@@ -194,7 +194,7 @@ export default function HomePage() {
           Prepared, plated and served — event after event
         </p>
 
-        <HeroStage />
+        <HeroStage></HeroStage>
       </section>
 
       {/* §7.1.2 Featured packages */}

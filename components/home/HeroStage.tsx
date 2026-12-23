@@ -3,7 +3,15 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import {
   ArrowDown,
   ArrowRight,
@@ -16,15 +24,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/utils";
 
-// §7.1.1 hero swiper — TUFT "drag to turn" showroom translated to catering
-// scenes, presented as a horizontal 3D product carousel: the active dish is
-// large/sharp in front, neighbours sit smaller, faded and blurred at the
-// sides, and the back dish falls behind. Each slide carries a tooltip
-// identity (tag/title/description/meta) and drives the bottom-left numeral
-// block + counter.
+// Set cutout: true for a transparent PNG (e.g. src "/dishes/buffet.png").
 const SLIDES = [
   {
     src: "https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=900&auto=format&fit=crop",
+    cutout: false,
     tag: "Reception buffet",
     title: "Wedding buffet spreads",
     description:
@@ -35,6 +39,7 @@ const SLIDES = [
   },
   {
     src: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=900&auto=format&fit=crop",
+    cutout: false,
     tag: "Plated mains",
     title: "Chef-plated mains",
     description:
@@ -45,6 +50,7 @@ const SLIDES = [
   },
   {
     src: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?q=80&w=900&auto=format&fit=crop",
+    cutout: false,
     tag: "Fine dining",
     title: "Seated fine-dining courses",
     description:
@@ -55,6 +61,7 @@ const SLIDES = [
   },
   {
     src: "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?q=80&w=900&auto=format&fit=crop",
+    cutout: false,
     tag: "Live cooking",
     title: "Live stations & counters",
     description:
@@ -63,67 +70,131 @@ const SLIDES = [
     captionTop: "Live",
     captionBottom: "Stations",
   },
+  {
+    // Placeholder entry: replace the photo and text with your own.
+    src: "https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=900&auto=format&fit=crop",
+    cutout: false,
+    tag: "Desserts",
+    title: "Dessert tables",
+    description: "Sweets and desserts laid out for your guests.",
+    meta: "Ask for a quote",
+    captionTop: "Dessert",
+    captionBottom: "Table",
+  },
 ];
 
-const AUTOPLAY_MS = 4500;
+const COUNT = SLIDES.length;
+const AUTOPLAY_MS = 4500; // pause between steps (includes the turn)
+const TURN_SECONDS = 0.9;
 
-/** Pose per carousel offset from the active slide (shortest wrap distance). */
-function carouselPose(offset: number) {
-  const abs = Math.abs(offset);
-  if (abs === 0) {
-    return { x: "0%", scale: 1, opacity: 1, filter: "blur(0px) brightness(1.05)", rotateY: 0, zIndex: 10 };
-  }
-  if (abs === 1) {
-    return {
-      x: offset < 0 ? "-74%" : "74%",
-      scale: 0.8,
-      opacity: 0.75,
-      filter: "blur(2px) brightness(0.97)",
-      rotateY: offset < 0 ? 10 : -10,
-      zIndex: 5,
-    };
-  }
-  return {
-    x: offset < 0 ? "-36%" : "36%",
-    scale: 0.62,
-    opacity: 0.4,
-    filter: "blur(5px) brightness(0.95)",
-    rotateY: offset < 0 ? -14 : 14,
-    zIndex: 1,
-  };
+// Ring geometry. ANGLES[k] is the angle of the dish k steps from the front.
+// Designed for 3 to 6 dishes.
+const ANGLES = [0, 100, 150];
+const TILT_DEG = 18;
+const TILT = Math.sin((TILT_DEG * Math.PI) / 180);
+// The horizontal radius is --rx on the stage (% of dish width).
+
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+/** Shortest signed distance, in steps, from the front. */
+const relative = (i: number, turn: number) => mod(i - turn + COUNT / 2, COUNT) - COUNT / 2;
+
+/** Angle in radians, interpolated so dishes travel along the oval. */
+function angleFor(rel: number) {
+  const abs = Math.abs(rel);
+  const half = COUNT / 2;
+  const k = Math.floor(abs);
+  const from = k >= half ? 180 : (ANGLES[k] ?? 180);
+  const end = Math.min(k + 1, half);
+  const to = end >= half ? 180 : (ANGLES[end] ?? 180);
+  const t = end > k ? (abs - k) / (end - k) : 0;
+  return (Math.sign(rel) * (from + (to - from) * t) * Math.PI) / 180;
+}
+
+/** 1 at the front, 0 at the very back. */
+const depthFor = (i: number, turn: number) => (1 + Math.cos(angleFor(relative(i, turn)))) / 2;
+
+function Dish({
+  slide,
+  i,
+  turn,
+  active,
+}: {
+  slide: (typeof SLIDES)[number];
+  i: number;
+  turn: MotionValue<number>;
+  active: boolean;
+}) {
+  const x = useTransform(turn, (v) => `calc(var(--rx) * ${Math.sin(angleFor(relative(i, v)))})`);
+  const y = useTransform(turn, (v) => `calc(var(--rx) * ${Math.cos(angleFor(relative(i, v))) * TILT})`);
+  const scale = useTransform(turn, (v) => 0.42 + 0.58 * depthFor(i, v) ** 0.8);
+  const opacity = useTransform(turn, (v) => 0.35 + 0.65 * depthFor(i, v) ** 0.6);
+  const filter = useTransform(turn, (v) => `blur(${(1 - depthFor(i, v)) ** 2 * 6}px)`);
+  const zIndex = useTransform(turn, (v) => Math.round(depthFor(i, v) * 100));
+
+  return (
+    <motion.div
+      aria-hidden={!active}
+      style={{ zIndex }}
+      className="pointer-events-none absolute left-1/2 top-[42%] aspect-square w-[min(340px,54%)] sm:w-[min(340px,38%)] -translate-x-1/2 -translate-y-1/2"
+    >
+      <motion.div
+        style={{ x, y, scale, opacity, filter }}
+        className={cn(
+          "absolute inset-0",
+          !slide.cutout && "overflow-hidden rounded-full border border-line bg-surface-2 shadow-2",
+        )}
+      >
+        {!slide.cutout && (
+          <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
+            <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} />
+          </span>
+        )}
+        <Image
+          src={slide.src}
+          alt={active ? slide.title : ""}
+          fill
+          priority={i === 0}
+          sizes="(max-width: 640px) 54vw, 340px"
+          className={slide.cutout ? "object-contain drop-shadow-xl" : "object-cover"}
+          draggable={false}
+        />
+      </motion.div>
+    </motion.div>
+  );
 }
 
 export function HeroStage() {
-  const [index, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [tooltipOpen, setTooltipOpen] = useState(false);
+  // step counts up or down without wrapping, so the ring never spins backwards.
+  const [step, setStep] = useState(0);
+  const [paused, setPaused] = useState(false); // hover or focus: stops and shows the card
   const reduceMotion = useReducedMotion();
+  const turn = useMotionValue(0);
 
+  const index = mod(step, COUNT);
   const slide = SLIDES[index];
-  const paginate = (next: number) =>
-    setSlide(((next % SLIDES.length) + SLIDES.length) % SLIDES.length);
-  const nextSlide = () => paginate(index + 1);
-  const prevSlide = () => paginate(index - 1);
+  const nextSlide = () => setStep((s) => s + 1);
+  const prevSlide = () => setStep((s) => s - 1);
+  const goTo = (i: number) => setStep((s) => s + Math.round(relative(i, s)));
 
-  // Shortest circular offset of slide i relative to the active index (-2..2).
-  const offsetFor = (i: number) => {
-    let o = i - index;
-    if (o > SLIDES.length / 2) o -= SLIDES.length;
-    if (o < -SLIDES.length / 2) o += SLIDES.length;
-    return o;
-  };
+  useEffect(() => {
+    const controls = animate(turn, step, {
+      duration: reduceMotion ? 0 : TURN_SECONDS,
+      ease: [0.22, 1, 0.36, 1],
+    });
+    return () => controls.stop();
+  }, [step, reduceMotion, turn]);
 
-  // Auto-advance; resets on every slide change, pauses on hover/focus and
-  // when the visitor prefers reduced motion (§8).
+  // Step one dish, then pause. Stops on hover/focus and for reduced motion.
   useEffect(() => {
     if (paused || reduceMotion) return;
-    const id = setInterval(nextSlide, AUTOPLAY_MS);
-    return () => clearInterval(id);
-    // nextSlide identity changes with index — intentional, resets the timer.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused, reduceMotion, index]);
+    const id = setTimeout(() => setStep((s) => s + 1), AUTOPLAY_MS);
+    return () => clearTimeout(id);
+  }, [step, paused, reduceMotion]);
 
   const numeral = String(index + 1).padStart(2, "0");
+  const arrowClass =
+    "flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-1 transition-all hover:-translate-y-px hover:text-ink hover:shadow-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
   return (
     <div className="relative mx-auto max-w-[1200px] overflow-x-clip px-5 pb-36 pt-12 md:px-8 md:pt-16">
@@ -136,17 +207,13 @@ export function HeroStage() {
         </p>
       </div>
 
-      <div className="mt-10 grid items-center gap-14 lg:mt-14 lg:grid-cols-2 lg:gap-8">
-        <div className="relative z-20">
+      <div className="mt-10 flex flex-col gap-10 lg:mt-14">
+        <div className="relative z-20 flex flex-col items-center text-center">
           <Eyebrow>Professional event catering</Eyebrow>
-          <h1 className="mt-4 max-w-[16ch] text-[clamp(2rem,4.2vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink">
-            Catering planned, priced and delivered — in one place.
+          <h1 className="mt-4 max-w-[22ch] text-[clamp(2rem,4.2vw,3.25rem)] font-medium leading-[1.05] tracking-[-0.03em] text-ink">
+           Plan, price, and manage your catering — all in one place.
           </h1>
-          <p className="mt-5 max-w-[58ch] text-sm leading-[1.65] text-ink-2">
-            Compare verified catering packages with clear per-person pricing and full menus,
-            then book your event in a few steps.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <ButtonLink href="/packages" variant="primary">
               Explore Catering Services <ArrowRight className="h-4 w-4" aria-hidden />
             </ButtonLink>
@@ -156,197 +223,107 @@ export function HeroStage() {
           </div>
         </div>
 
-        {/* ---- Swiper stage ---- */}
-        <div>
-          <div
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Catering scenes"
-            tabIndex={0}
-            onMouseEnter={() => {
-              setPaused(true);
-              setTooltipOpen(true);
+        {/* ---- Ring carousel ---- */}
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Catering scenes"
+          tabIndex={0}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") nextSlide();
+            if (e.key === "ArrowLeft") prevSlide();
+          }}
+          className="relative mx-auto w-full max-w-[900px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <AnimatePresence>
+            {paused && (
+              <motion.div
+                key={`tip-${index}`}
+                role="note"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22 }}
+                className="pointer-events-none absolute right-0 top-0 z-30 w-[248px] max-w-[72vw] rounded-lg border border-line bg-surface/90 px-4 py-3.5 text-ink shadow-2 backdrop-blur-md"
+              >
+                <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-accent">{slide.tag}</span>
+                <p className="mt-1 text-sm font-medium leading-snug">{slide.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-2">{slide.description}</p>
+                <p className="mt-2 border-t border-line pt-2 font-mono text-[11px] tabular-nums text-muted">{slide.meta}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <motion.div
+            onPanEnd={(_, info) => {
+              if (info.offset.x < -50) nextSlide();
+              else if (info.offset.x > 50) prevSlide();
             }}
-            onMouseLeave={() => {
-              setPaused(false);
-              setTooltipOpen(false);
-            }}
-            onFocus={() => {
-              setPaused(true);
-              setTooltipOpen(true);
-            }}
-            onBlur={() => {
-              setPaused(false);
-              setTooltipOpen(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight") nextSlide();
-              if (e.key === "ArrowLeft") prevSlide();
-            }}
-            className="group relative mx-auto w-full max-w-[520px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            style={{ touchAction: "pan-y" }}
+            className="relative isolate h-[320px] [--rx:58%] sm:h-[480px] sm:[--rx:95%] cursor-grab select-none overflow-hidden active:cursor-grabbing"
           >
-            {/* Glass detail card — full identity of the foreground scene (hover/focus) */}
-            <AnimatePresence>
-              {tooltipOpen && (
-                <motion.div
-                  key={`tip-${index}`}
-                  role="note"
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute -top-6 right-0 z-30 w-[248px] max-w-[72vw] rounded-lg border border-line bg-surface/85 px-4 py-3.5 text-ink shadow-2 backdrop-blur-md sm:-right-4 sm:-top-8"
-                >
-                  <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-accent">
-                    {slide.tag}
-                  </span>
-                  <p className="mt-1 text-sm font-medium leading-snug">{slide.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                    {slide.description}
-                  </p>
-                  <p className="mt-2 border-t border-line pt-2 font-mono text-[11px] tabular-nums text-muted">
-                    {slide.meta}
-                  </p>
-                  <span
-                    aria-hidden
-                    className="absolute -bottom-1.5 right-10 h-3 w-3 rotate-45 border-b border-r border-line bg-surface/85"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Horizontal 3D carousel: active dish large/sharp in front, neighbours
-                smaller/faded/blurred at the sides, the remaining dish behind.
-                Auto-rotates (pauses on hover/focus); active dish is draggable. */}
-            <motion.div
-              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-              className="relative"
+            {/* Large faint word behind the ring */}
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-6 text-center text-[clamp(4rem,11vw,8rem)] font-semibold leading-none tracking-[-0.05em] text-ink/[0.06]"
             >
-              <div className="relative mx-auto h-[340px] w-full overflow-hidden sm:h-[400px]" style={{ perspective: 1200 }}>
-                {SLIDES.map((s, i) => {
-                  const offset = offsetFor(i);
-                  const active = offset === 0;
-                  return (
-                    <div
-                      key={s.tag}
-                      aria-hidden={!active}
-                      className={cn(
-                        "absolute left-1/2 top-1/2 aspect-square w-[min(320px,64%)] -translate-x-1/2 -translate-y-1/2",
-                        !active && "pointer-events-none",
-                      )}
-                    >
-                      <motion.div
-                        drag={active && !reduceMotion ? "x" : false}
-                        dragConstraints={{ left: 0, right: 0 }}
-                        dragElastic={0.6}
-                        onDragEnd={(_, info) => {
-                          if (info.offset.x < -60) nextSlide();
-                          else if (info.offset.x > 60) prevSlide();
-                        }}
-                        animate={carouselPose(offset)}
-                        transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
-                        style={{ transformPerspective: 1200 }}
-                        className={cn(
-                          "absolute inset-0 overflow-hidden rounded-full border border-line bg-surface-2",
-                          active ? "cursor-grab shadow-2 active:cursor-grabbing" : "shadow-1",
-                        )}
-                        aria-label={active ? slide.title : undefined}
-                      >
-                        <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
-                          <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} />
-                        </span>
-                        <Image
-                          src={s.src}
-                          alt={active ? slide.title : ""}
-                          fill
-                          priority={i === 0}
-                          sizes="(max-width: 1024px) 64vw, 320px"
-                          className="object-cover"
-                          draggable={false}
-                        />
-                      </motion.div>
-                    </div>
-                  );
-                })}
+              {slide.captionTop}
+            </span>
 
-                {/* Foreground detail chip — crossfades as each dish comes to front */}
-                <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={index}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="max-w-[85%] truncate rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[11px] font-medium text-ink-2 shadow-1 backdrop-blur-md"
-                    >
-                      <span className="uppercase tracking-[0.14em] text-accent">{slide.tag}</span>
-                      <span className="mx-1.5 text-line" aria-hidden>
-                        |
-                      </span>
-                      {slide.meta}
-                    </motion.span>
-                  </AnimatePresence>
-                </div>
-              </div>
+            {SLIDES.map((s, i) => (
+              <Dish key={s.tag} slide={s} i={i} turn={turn} active={i === index} />
+            ))}
 
-              {/* Soft ground shadow */}
-              <div aria-hidden className="mx-auto mt-2 h-6 w-3/5 rounded-[100%] bg-ink/15 blur-xl" />
-            </motion.div>
-
-            {/* Controls: prev / dash-dots / next + drag hint */}
-            <div className="relative z-10 mt-4 flex flex-col items-center gap-2">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={prevSlide}
-                  aria-label="Previous slide"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-1 transition-all hover:-translate-y-px hover:text-ink hover:shadow-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                </button>
-                <div className="flex items-center gap-1.5" role="tablist" aria-label="Slides">
-                  {SLIDES.map((s, i) => (
-                    <button
-                      key={s.tag}
-                      type="button"
-                      role="tab"
-                      aria-selected={i === index}
-                      aria-label={`Show slide ${i + 1}: ${s.tag}`}
-                      onClick={() => paginate(i)}
-                      className="flex h-6 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      <span
-                        className={cn(
-                          "block rounded-full transition-all duration-300",
-                          i === index ? "h-[2px] w-7 bg-ink" : "h-1 w-1 bg-ink/35 hover:bg-ink/70",
-                        )}
-                      />
-                    </button>
-                      ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={nextSlide}
-                  aria-label="Next slide"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-1 transition-all hover:-translate-y-px hover:text-ink hover:shadow-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                </button>
-              </div>
-              <p aria-hidden className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted">
-                <MoveHorizontal className="h-3 w-3" /> Drag to turn
-              </p>
+            <div className="pointer-events-none absolute inset-x-0 bottom-1 z-[200] flex justify-center">
+              <span className="max-w-[90%] truncate rounded-full border border-line bg-surface/85 px-3.5 py-1.5 text-[11px] font-medium text-ink-2 shadow-1 backdrop-blur-md">
+                <span className="text-accent">{slide.title}</span>
+                <span className="mx-1.5" aria-hidden>|</span>
+                {slide.meta}
+              </span>
             </div>
-            <p className="sr-only" aria-live="polite">
-              Slide {index + 1} of {SLIDES.length}: {slide.title}. {slide.description}
+          </motion.div>
+
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={prevSlide} aria-label="Previous slide" className={arrowClass}>
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+              </button>
+              <div className="flex items-center gap-1.5">
+                {SLIDES.map((s, i) => (
+                  <button
+                    key={s.tag}
+                    type="button"
+                    aria-current={i === index}
+                    aria-label={`Show slide ${i + 1}: ${s.tag}`}
+                    onClick={() => goTo(i)}
+                    className="flex h-6 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <span
+                      className={cn(
+                        "block rounded-full transition-all duration-300",
+                        i === index ? "h-[2px] w-7 bg-ink" : "h-1 w-1 bg-ink/35 hover:bg-ink/70",
+                      )}
+                    />
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={nextSlide} aria-label="Next slide" className={arrowClass}>
+                <ChevronRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+              </button>
+            </div>
+            <p aria-hidden className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted">
+              <MoveHorizontal className="h-3 w-3" /> Drag to turn
             </p>
           </div>
+          <p className="sr-only" aria-live={paused ? "polite" : "off"}>
+            Slide {index + 1} of {COUNT}: {slide.title}. {slide.description}
+          </p>
         </div>
       </div>
 
-      {/* Bottom micro-row: live numeral block, scroll cue, live counter */}
       <div className="absolute inset-x-5 bottom-8 flex items-end justify-between md:inset-x-8">
         <div className="flex items-center gap-3" aria-hidden>
           <AnimatePresence mode="wait" initial={false}>
@@ -367,13 +344,11 @@ export function HeroStage() {
             {slide.captionBottom}
           </span>
         </div>
-        <div className="hidden flex-col items-center gap-2 sm:flex" aria-hidden>
-          <span className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted">
-            <ArrowDown className="h-3 w-3" /> Scroll for the story
-          </span>
-        </div>
+        <span className="hidden items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.22em] text-muted sm:flex" aria-hidden>
+          <ArrowDown className="h-3 w-3" /> Scroll for the story
+        </span>
         <span className="font-mono text-[11px] tabular-nums text-muted" aria-hidden>
-          {numeral} / {String(SLIDES.length).padStart(2, "0")}
+          {numeral} / {String(COUNT).padStart(2, "0")}
         </span>
       </div>
 
