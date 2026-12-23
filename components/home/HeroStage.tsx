@@ -210,7 +210,7 @@ export function HeroStage() {
               <motion.div
                 animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="relative z-10 mx-auto aspect-square w-[min(380px,78%)]"
+                className="relative z-10 mx-auto aspect-square w-[min(320px,78%)]"
               >
                 {satellites.map((sat, slot) => {
                   const rad = (SLOT_ANGLES_DEG[slot] * Math.PI) / 180;
@@ -262,7 +262,7 @@ export function HeroStage() {
                     alt={slide.title}
                     fill
                     priority={index === 0}
-                    sizes="(max-width: 1024px) 78vw, 380px"
+                    sizes="(max-width: 1024px) 78vw, 320px"
                     className="object-cover"
                     draggable={false}
                   />
