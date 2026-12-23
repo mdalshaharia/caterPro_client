@@ -17,8 +17,11 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/utils";
 
 // §7.1.1 hero swiper — TUFT "drag to turn" showroom translated to catering
-// scenes. Each slide carries a tooltip identity (tag/title/description/meta)
-// and drives the bottom-left numeral block + counter.
+// scenes, presented as a horizontal 3D product carousel: the active dish is
+// large/sharp in front, neighbours sit smaller, faded and blurred at the
+// sides, and the back dish falls behind. Each slide carries a tooltip
+// identity (tag/title/description/meta) and drives the bottom-left numeral
+// block + counter.
 const SLIDES = [
   {
     src: "https://images.unsplash.com/photo-1555244162-803834f70033?q=80&w=900&auto=format&fit=crop",
@@ -62,29 +65,33 @@ const SLIDES = [
   },
 ];
 
-const ECHO_LEFT =
-  "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?q=80&w=400&auto=format&fit=crop";
-const ECHO_RIGHT =
-  "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?q=80&w=400&auto=format&fit=crop";
-
-const ECHO_EXTRA =
-  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=400&auto=format&fit=crop";
-
-// Orbit pool: the 4 slide images + 3 echo images. The focused dish shows
-// POOL[index]; the other 6 sit blurred in fixed hexagon slots around it at
-// equal angular spacing and radius. On every advance the next image flies
-// from its blur slot (slot 0, upper-right) into focus via a shared layoutId
-// transition, and the previous main image flies out to the last slot.
-const POOL = [
-  ...SLIDES.map((s, i) => ({ key: `slide-${i}`, src: s.src })),
-  { key: "echo-0", src: ECHO_LEFT },
-  { key: "echo-1", src: ECHO_RIGHT },
-  { key: "echo-2", src: ECHO_EXTRA },
-];
-const SLOT_ANGLES_DEG = [-30, 30, 90, 150, 210, 270];
-const SLOT_RADIUS_PCT = 57;
-
 const AUTOPLAY_MS = 4500;
+
+/** Pose per carousel offset from the active slide (shortest wrap distance). */
+function carouselPose(offset: number) {
+  const abs = Math.abs(offset);
+  if (abs === 0) {
+    return { x: "0%", scale: 1, opacity: 1, filter: "blur(0px) brightness(1.05)", rotateY: 0, zIndex: 10 };
+  }
+  if (abs === 1) {
+    return {
+      x: offset < 0 ? "-74%" : "74%",
+      scale: 0.8,
+      opacity: 0.75,
+      filter: "blur(2px) brightness(0.97)",
+      rotateY: offset < 0 ? 10 : -10,
+      zIndex: 5,
+    };
+  }
+  return {
+    x: offset < 0 ? "-36%" : "36%",
+    scale: 0.62,
+    opacity: 0.4,
+    filter: "blur(5px) brightness(0.95)",
+    rotateY: offset < 0 ? -14 : 14,
+    zIndex: 1,
+  };
+}
 
 export function HeroStage() {
   const [index, setSlide] = useState(0);
@@ -93,13 +100,18 @@ export function HeroStage() {
   const reduceMotion = useReducedMotion();
 
   const slide = SLIDES[index];
-  const mainImage = POOL[index];
-  // Next image first (slot 0 — it flies into focus on advance); previous main last.
-  const satellites = Array.from({ length: 6 }, (_, k) => POOL[(index + 1 + k) % POOL.length]);
   const paginate = (next: number) =>
     setSlide(((next % SLIDES.length) + SLIDES.length) % SLIDES.length);
   const nextSlide = () => paginate(index + 1);
   const prevSlide = () => paginate(index - 1);
+
+  // Shortest circular offset of slide i relative to the active index (-2..2).
+  const offsetFor = (i: number) => {
+    let o = i - index;
+    if (o > SLIDES.length / 2) o -= SLIDES.length;
+    if (o < -SLIDES.length / 2) o += SLIDES.length;
+    return o;
+  };
 
   // Auto-advance; resets on every slide change, pauses on hover/focus and
   // when the visitor prefers reduced motion (§8).
@@ -173,7 +185,7 @@ export function HeroStage() {
             }}
             className="group relative mx-auto w-full max-w-[520px] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {/* Fancy tooltip identifying the current scene */}
+            {/* Glass detail card — full identity of the foreground scene (hover/focus) */}
             <AnimatePresence>
               {tooltipOpen && (
                 <motion.div
@@ -183,96 +195,105 @@ export function HeroStage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.98 }}
                   transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute -top-6 right-0 z-30 w-[248px] max-w-[72vw] rounded-lg border border-white/10 bg-ink px-4 py-3.5 text-accent-ink shadow-2 sm:-right-4 sm:-top-8"
+                  className="pointer-events-none absolute -top-6 right-0 z-30 w-[248px] max-w-[72vw] rounded-lg border border-line bg-surface/85 px-4 py-3.5 text-ink shadow-2 backdrop-blur-md sm:-right-4 sm:-top-8"
                 >
-                  <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-saffron">
+                  <span className="text-[9px] font-medium uppercase tracking-[0.22em] text-accent">
                     {slide.tag}
                   </span>
                   <p className="mt-1 text-sm font-medium leading-snug">{slide.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-accent-ink/75">
+                  <p className="mt-1 text-xs leading-relaxed text-ink-2">
                     {slide.description}
                   </p>
-                  <p className="mt-2 border-t border-white/10 pt-2 font-mono text-[11px] tabular-nums text-accent-ink/70">
+                  <p className="mt-2 border-t border-line pt-2 font-mono text-[11px] tabular-nums text-muted">
                     {slide.meta}
                   </p>
                   <span
                     aria-hidden
-                    className="absolute -bottom-1.5 right-10 h-3 w-3 rotate-45 bg-ink"
+                    className="absolute -bottom-1.5 right-10 h-3 w-3 rotate-45 border-b border-r border-line bg-surface/85"
                   />
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Floating dish with drag, orbited by 6 blurred satellite dishes at
-                equal hexagon spacing. A satellite's exact image flies into focus
-                (shared layoutId) on advance; the old main flies back out blurred. */}
-            <div className="relative">
-              <motion.div
-                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="relative z-10 mx-auto aspect-square w-[min(320px,78%)]"
-              >
-                {satellites.map((sat, slot) => {
-                  const rad = (SLOT_ANGLES_DEG[slot] * Math.PI) / 180;
-                  const x = Math.cos(rad) * SLOT_RADIUS_PCT;
-                  const y = Math.sin(rad) * SLOT_RADIUS_PCT;
+            {/* Horizontal 3D carousel: active dish large/sharp in front, neighbours
+                smaller/faded/blurred at the sides, the remaining dish behind.
+                Auto-rotates (pauses on hover/focus); active dish is draggable. */}
+            <motion.div
+              animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              className="relative"
+            >
+              <div className="relative mx-auto h-[340px] w-full overflow-hidden sm:h-[400px]" style={{ perspective: 1200 }}>
+                {SLIDES.map((s, i) => {
+                  const offset = offsetFor(i);
+                  const active = offset === 0;
                   return (
                     <div
-                      key={slot}
-                      aria-hidden
-                      className="pointer-events-none absolute aspect-square w-[18%] -translate-x-1/2 -translate-y-1/2 opacity-70"
-                      style={{
-                        left: `calc(50% + ${x.toFixed(2)}%)`,
-                        top: `calc(50% + ${y.toFixed(2)}%)`,
-                      }}
+                      key={s.tag}
+                      aria-hidden={!active}
+                      className={cn(
+                        "absolute left-1/2 top-1/2 aspect-square w-[min(320px,64%)] -translate-x-1/2 -translate-y-1/2",
+                        !active && "pointer-events-none",
+                      )}
                     >
                       <motion.div
-                        layoutId={sat.key}
+                        drag={active && !reduceMotion ? "x" : false}
+                        dragConstraints={{ left: 0, right: 0 }}
+                        dragElastic={0.6}
+                        onDragEnd={(_, info) => {
+                          if (info.offset.x < -60) nextSlide();
+                          else if (info.offset.x > 60) prevSlide();
+                        }}
+                        animate={carouselPose(offset)}
                         transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute inset-0 overflow-hidden rounded-full border border-line bg-surface-2 blur-[2px]"
+                        style={{ transformPerspective: 1200 }}
+                        className={cn(
+                          "absolute inset-0 overflow-hidden rounded-full border border-line bg-surface-2",
+                          active ? "cursor-grab shadow-2 active:cursor-grabbing" : "shadow-1",
+                        )}
+                        aria-label={active ? slide.title : undefined}
                       >
-                        <Image src={sat.src} alt="" fill sizes="70px" className="object-cover" draggable={false} />
+                        <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
+                          <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} />
+                        </span>
+                        <Image
+                          src={s.src}
+                          alt={active ? slide.title : ""}
+                          fill
+                          priority={i === 0}
+                          sizes="(max-width: 1024px) 64vw, 320px"
+                          className="object-cover"
+                          draggable={false}
+                        />
                       </motion.div>
                     </div>
                   );
                 })}
-              <motion.div
-                drag={reduceMotion ? false : "x"}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.6}
-                onDragEnd={(_, info) => {
-                  if (info.offset.x < -60) nextSlide();
-                  else if (info.offset.x > 60) prevSlide();
-                }}
-                className="absolute inset-0 cursor-grab overflow-hidden rounded-full border border-line bg-surface-2 shadow-2 active:cursor-grabbing"
-                aria-label={slide.title}
-              >
-                <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
-                  <UtensilsCrossed className="h-10 w-10" strokeWidth={1.5} />
-                </span>
-                <motion.div
-                  key={mainImage.key}
-                  layoutId={mainImage.key}
-                  initial={false}
-                  transition={{ duration: reduceMotion ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={slide.src}
-                    alt={slide.title}
-                    fill
-                    priority={index === 0}
-                    sizes="(max-width: 1024px) 78vw, 320px"
-                    className="object-cover"
-                    draggable={false}
-                  />
-                </motion.div>
-              </motion.div>
-            </motion.div>
 
-            {/* Soft ground shadow */}
-            <div aria-hidden className="mx-auto mt-6 h-6 w-3/5 rounded-[100%] bg-ink/15 blur-xl" />
-            </div>
+                {/* Foreground detail chip — crossfades as each dish comes to front */}
+                <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={index}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      className="max-w-[85%] truncate rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-[11px] font-medium text-ink-2 shadow-1 backdrop-blur-md"
+                    >
+                      <span className="uppercase tracking-[0.14em] text-accent">{slide.tag}</span>
+                      <span className="mx-1.5 text-line" aria-hidden>
+                        |
+                      </span>
+                      {slide.meta}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              {/* Soft ground shadow */}
+              <div aria-hidden className="mx-auto mt-2 h-6 w-3/5 rounded-[100%] bg-ink/15 blur-xl" />
+            </motion.div>
 
             {/* Controls: prev / dash-dots / next + drag hint */}
             <div className="relative z-10 mt-4 flex flex-col items-center gap-2">
@@ -303,7 +324,7 @@ export function HeroStage() {
                         )}
                       />
                     </button>
-                  ))}
+                      ))}
                 </div>
                 <button
                   type="button"
