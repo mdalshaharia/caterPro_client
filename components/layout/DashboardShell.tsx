@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { apiFetch, clearAccessTokenCache } from "@/lib/api";
 import type { AppNotification } from "@/lib/types";
 import { Logo } from "@/components/ui/Logo";
+import { SessionLoading } from "@/components/layout/RoleGuard";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean };
@@ -89,10 +90,15 @@ function Avatar({ user, size = "md" }: { user: SessionUser; size?: "md" | "sm" }
   );
 }
 
-export function DashboardShell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
+export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const nav = navByRole(user);
+  // Session is resolved client-side (see RoleGuard): the API session cookie
+  // is host-only for the API domain, so SSR cookie forwarding cannot see it
+  // when client and API are deployed on different domains (Vercel).
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const user = session?.user as SessionUser | undefined;
+  const nav = user ? navByRole(user) : [];
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -105,8 +111,14 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     setDrawerOpen(false);
   }, [pathname]);
 
+  // Unauthenticated visitors are bounced to login once the session resolves.
+  useEffect(() => {
+    if (!isSessionPending && !user) router.replace("/login");
+  }, [isSessionPending, user, router]);
+
   // Refresh the notification bell on mount and route changes.
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     apiFetch<{ notifications: AppNotification[]; unreadCount: number }>("/notifications/mine?limit=20")
       .then((data) => {
@@ -120,7 +132,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, user]);
 
   // Escape closes the notifications dropdown.
   useEffect(() => {
@@ -131,6 +143,9 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [bellOpen]);
+
+  if (isSessionPending || !user) return <SessionLoading />;
+  const sessionUser: SessionUser = user;
 
   async function openNotification(notification: AppNotification) {
     if (!notification.read) {
@@ -144,7 +159,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     }
     setBellOpen(false);
     if (notification.bookingId) {
-      router.push(`${dashboardPathForRole(user.role)}/bookings/${notification.bookingId}`);
+      router.push(`${dashboardPathForRole(sessionUser.role)}/bookings/${notification.bookingId}`);
     }
   }
 
@@ -175,7 +190,7 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
     }
   }
 
-  const roleLabel = user.role === "admin" ? "Administrator" : user.role === "manager" ? "Catering Manager" : "Customer";
+  const roleLabel = sessionUser.role === "admin" ? "Administrator" : sessionUser.role === "manager" ? "Catering Manager" : "Customer";
   const activeItem = [...nav].reverse().find((item) => isActive(item, pathname));
   const pageTitle = activeItem?.label ?? "Dashboard";
 
@@ -217,10 +232,10 @@ export function DashboardShell({ user, children }: { user: SessionUser; children
   const userBlock = (rail: boolean) => (
     <div className={cn("border-t border-line p-3", rail && "flex justify-center p-2")}>
       <div className={cn("flex items-center gap-3", rail && "justify-center")}>
-        <Avatar user={user} />
+        <Avatar user={sessionUser} />
         {!rail && (
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-ink">{user.name}</p>
+            <p className="truncate text-sm font-medium text-ink">{sessionUser.name}</p>
             <p className="truncate text-xs text-muted">{roleLabel}</p>
           </div>
         )}

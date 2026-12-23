@@ -1,11 +1,19 @@
-import { redirect } from "next/navigation";
-import { getServerSession } from "@/lib/auth-server";
-import { dashboardPathForRole } from "@/lib/auth-client";
+"use client";
 
-export default async function DashboardIndexPage() {
-  const session = await getServerSession();
-  if (!session) redirect("/login");
-  redirect(dashboardPathForRole(session.user.role));
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { authClient, dashboardPathForRole, type SessionUser } from "@/lib/auth-client";
+import { SessionLoading } from "@/components/layout/RoleGuard";
+
+export default function DashboardIndexPage() {
+  const router = useRouter();
+  const { data, isPending } = authClient.useSession();
+  const user = data?.user as SessionUser | undefined;
+
+  useEffect(() => {
+    if (isPending) return;
+    router.replace(user ? dashboardPathForRole(user.role) : "/login");
+  }, [isPending, user, router]);
+
+  return <SessionLoading />;
 }
-
-export const instant = false;
