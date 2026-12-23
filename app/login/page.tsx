@@ -47,7 +47,7 @@ export default function LoginPage() {
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${window.location.origin}/dashboard`,
-        errorCallbackURL: `${window.location.origin}/login?error=google`,
+        errorCallbackURL: `${window.location.origin}/login`,
       });
       if (error) toast.error(error.message ?? "Google sign-in could not be started.");
     } catch {
